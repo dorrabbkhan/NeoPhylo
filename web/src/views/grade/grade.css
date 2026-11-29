@@ -1,0 +1,223 @@
+/* Grade page layout (v1.5 Task 9, spec §8.1). Tokens only; the table
+ * owns its own scroll region so 300 rows never shift the page layout. */
+
+.grade-page {
+  min-height: 100dvh;
+  padding: var(--space-24);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: var(--size-md);
+}
+
+.grade-page h1 {
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-h);
+  font-size: var(--size-xxl);
+}
+
+.grade-page h2 {
+  margin: var(--space-24) 0 var(--space-8);
+  color: var(--color-text-h);
+  font-size: var(--size-lg);
+}
+
+.grade-privacy {
+  max-width: 72ch;
+  margin: 0 0 var(--space-24);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.grade-panel {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 980px;
+  margin-bottom: var(--space-16);
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.grade-field {
+  display: grid;
+  gap: var(--space-4);
+  font-size: var(--size-sm);
+  color: var(--color-text-h);
+}
+
+.grade-field input[type="text"],
+.grade-field textarea,
+.grade-field select,
+.grade-file-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+}
+
+.grade-field textarea {
+  min-height: 72px;
+  resize: vertical;
+  font-family: var(--font-mono);
+}
+
+.grade-field input:focus-visible,
+.grade-field select:focus-visible,
+.grade-file-input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.grade-drop {
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  padding: var(--space-12);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.grade-drop[data-active="true"] {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-bg);
+}
+
+.grade-drop-label {
+  display: grid;
+  gap: var(--space-8);
+  width: 100%;
+  justify-items: center;
+  color: var(--color-text-h);
+  font-size: var(--size-sm);
+}
+
+.grade-file-input {
+  max-width: 460px;
+  background: var(--color-surface);
+}
+
+.grade-actions,
+.grade-export-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.grade-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-12);
+}
+
+.grade-error {
+  max-width: 980px;
+  padding: var(--space-12);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  color: var(--color-danger);
+  background: var(--color-surface);
+  font-size: var(--size-sm);
+}
+
+.grade-status {
+  min-height: 1.5em;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.grade-progress {
+  width: min(100%, 560px);
+  height: 16px;
+  accent-color: var(--color-accent);
+}
+
+.grade-table-wrap {
+  max-width: 100%;
+  max-height: min(62dvh, 680px);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.grade-table-wrap:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.grade-results-table,
+.grade-task-stats table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 760px;
+  font-size: var(--size-sm);
+}
+
+.grade-results-table caption {
+  padding: var(--space-8);
+  color: var(--color-text-h);
+  font-weight: 600;
+  text-align: left;
+}
+
+.grade-results-table th,
+.grade-results-table td,
+.grade-task-stats th,
+.grade-task-stats td {
+  padding: var(--space-8);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.grade-results-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-surface-2);
+  color: var(--color-text-h);
+}
+
+.grade-results-table tbody tr:nth-child(even) {
+  background: var(--color-bg);
+}
+
+.grade-muted {
+  color: var(--color-text-muted);
+}
+
+.grade-task-stats {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (max-width: 800px) {
+  .grade-page {
+    padding: var(--space-12);
+  }
+}
+
+@media (pointer: coarse) {
+  .grade-drop,
+  .grade-file-input,
+  .grade-field select,
+  .grade-field input[type="text"],
+  .grade-field textarea,
+  .grade-actions .btn,
+  .grade-export-row .btn {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

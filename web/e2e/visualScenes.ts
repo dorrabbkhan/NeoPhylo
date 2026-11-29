@@ -364,6 +364,63 @@ async function marksSharedBranch(page: Page, index: number): Promise<void> {
   await settleFrame(page);
 }
 
+
+/** The deterministic Grade-page assignment link. The object is the
+ * grade fixture's two-task nj-basics assignment; compressing it here
+ * avoids putting student response text in the page URL. */
+async function gradeAssignmentLink(): Promise<string> {
+  const exercise = JSON.parse(
+    await readFile(
+      fileURLToPath(new URL("../../exercises/nj-basics.json", import.meta.url)),
+      "utf8",
+    ),
+  ) as unknown;
+  const assignment = {
+    schema_version: 1,
+    kind: "assignment",
+    id: "grade-fixture-assignment",
+    title: "Homework: NJ by hand",
+    content: { exercise },
+    id_prompt: { label: "Email address", rule: "trim_lower" },
+    mode: "practice",
+    variation: true,
+    tasks: [
+      { task: { kind: "predict_pair", step: 1 }, points: 1 },
+      {
+        task: {
+          kind: "numeric",
+          step: 1,
+          quantity: "q_value",
+          role: "chosen",
+        },
+        points: 2,
+      },
+    ],
+  };
+  return `#a=${lzstring.compressToEncodedURIComponent(JSON.stringify({ v: 1, assignment }))}`;
+}
+
+// Real engine output for the fixture assignment's student01 at
+// finished_min 10000; the grade unit tests pin the helper that makes it.
+const GRADE_STUDENT01_CODE =
+  "NP1-20954-N1AWV-MENJ6-AVKM6-0RM0S-BRC5P-Q0V35-5SJP8-X80G6-2M1NZ-ZZY8C-0G09R-G05ZF-C";
+
+function gradeResponseCsv(): string {
+  return [
+    "Timestamp,Email Address,Paste your NeoPhylo completion code",
+    `11/20/2026 10:00:00,student01@example.edu,${GRADE_STUDENT01_CODE}`,
+    "11/20/2026 10:05:00,student02@example.edu,",
+    "",
+  ].join("\n");
+}
+
+const GRADE_VIEWPORTS = [
+  { w: 1920, h: 1080 },
+  { w: 1024, h: 768 },
+  { w: 768, h: 1024 },
+  { w: 360, h: 740 },
+] as const;
+
 export const SCENES: {
   name: string;
   /** Drives the UI to the frame; returning a Page shoots THAT page
@@ -1760,6 +1817,41 @@ export const SCENES: {
       await expect(
         page.getByRole("menu", { name: "Lessons" }),
       ).toBeVisible();
+      await settleFrame(page);
+    },
+  },
+  {
+    // v1.5 Task 9 (spec §8): the empty offline grading intake — paste
+    // link/file affordances, privacy note and touch-sized controls.
+    name: "grade-empty",
+    viewports: GRADE_VIEWPORTS,
+    setup: async (page) => {
+      await page.goto("/?grade");
+      await expect(page.getByRole("heading", { name: "Grade" })).toBeVisible();
+      await settleFrame(page);
+    },
+  },
+  {
+    // v1.5 Task 9: graded results with one full-credit row, one Missing
+    // row, the task statistics and export controls in both themes.
+    name: "grade-results",
+    viewports: GRADE_VIEWPORTS,
+    fullPage: true,
+    setup: async (page) => {
+      await page.goto("/?grade");
+      await page.getByLabel("Assignment link").fill(await gradeAssignmentLink());
+      await page.getByRole("button", { name: "Load assignment" }).click();
+      await expect(page.getByText(/Assignment loaded/)).toBeVisible();
+      await page.getByLabel("Choose assignment and CSV files").setInputFiles({
+        name: "responses.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(gradeResponseCsv()),
+      });
+      await page.getByRole("button", { name: "Grade responses" }).click();
+      await expect(page.getByRole("table", { name: "Grading results" })).toBeVisible({
+        timeout: 15_000,
+      });
+      await expect(page.getByText(/Grading complete: 2 students/)).toBeVisible();
       await settleFrame(page);
     },
   },
