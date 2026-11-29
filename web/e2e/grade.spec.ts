@@ -129,26 +129,107 @@ function branchPerfCsv(json: string): string {
   return `Email address,Answer\n${rows.join("\n")}\n`;
 }
 
-async function driveToResults(page: import("@playwright/test").Page): Promise<void> {
+async function driveToResults(
+  page: import("@playwright/test").Page,
+  csvText = responseCsv(),
+): Promise<void> {
   await page.goto("/?grade");
   await page.getByLabel("Assignment link").fill(assignmentLink());
   await page.getByRole("button", { name: "Load assignment" }).click();
   await expect(page.getByText(/Assignment loaded/)).toBeVisible();
-  await dropResponseCsv(page);
+  await dropResponseCsv(page, csvText);
   await page.getByRole("button", { name: "Grade responses" }).click();
   await expect(page.getByRole("table", { name: "Grading results" })).toBeVisible({
     timeout: 10_000,
   });
 }
 
-test("grade page grades offline, exports both CSVs and stores nothing", async ({ page }) => {
-  const external: string[] = [];
-  page.on("request", (request) => {
-    const url = new URL(request.url());
-    if (url.origin !== "http://localhost:4173" && !["blob:", "data:"].includes(url.protocol)) {
-      external.push(request.url());
+interface AuditedRequest {
+  source: "page" | "context";
+  method: string;
+  url: string;
+  postData: string | null;
+}
+
+/** Static module/chunk/wasm GETs the lazy grader is allowed to load after
+ * the drop. Everything else is a violation; data exfiltration never looks
+ * like one of these immutable application files. */
+const POST_DROP_STATIC_GETS = [
+  /^\/assets\/[A-Za-z0-9._-]+\.(?:js|css|wasm)$/,
+  /^\/src\/grade\/(?:worker|answers|csv|columns|adapters)\.ts$/,
+  /^\/src\/engine\/index\.ts$/,
+  /^\/src\/engine\/pkg\/neophylo_wasm\.js$/,
+  /^\/src\/engine\/pkg\/neophylo_wasm_bg\.wasm$/,
+  /^\/node_modules\/\.vite\/deps\/[A-Za-z0-9._-]+\.js$/,
+  /^\/node_modules\/vite\/dist\/client\/env\.mjs$/,
+];
+
+function auditRequests(page: import("@playwright/test").Page): {
+  requests: AuditedRequest[];
+  start: () => void;
+} {
+  const requests: AuditedRequest[] = [];
+  let recording = false;
+  const record = (source: "page" | "context") => (request: import("@playwright/test").Request) => {
+    if (!recording) return;
+    requests.push({
+      source,
+      method: request.method(),
+      url: request.url(),
+      postData: request.postData(),
+    });
+  };
+  page.on("request", record("page"));
+  page.context().on("request", record("context"));
+  return {
+    requests,
+    start: () => {
+      recording = true;
+    },
+  };
+}
+
+function expectPostDropRequestsClean(
+  requests: AuditedRequest[],
+  pageUrl: string,
+  secrets: string[],
+): void {
+  const origin = new URL(pageUrl).origin;
+  const violations: string[] = [];
+  for (const r of requests) {
+    const label = `${r.source} ${r.method} ${r.url}`;
+    if (r.method !== "GET") violations.push(`non-GET request: ${label}`);
+    let url: URL;
+    try {
+      url = new URL(r.url);
+    } catch {
+      violations.push(`unparseable request URL: ${label}`);
+      continue;
     }
-  });
+    if (url.origin !== origin) violations.push(`request leaves the origin: ${label}`);
+    if (!POST_DROP_STATIC_GETS.some((pattern) => pattern.test(url.pathname))) {
+      violations.push(`request outside the static-asset allowlist: ${label}`);
+    }
+    const body = r.postData ?? "";
+    if (r.method === "GET" && body !== "") violations.push(`GET request has a body: ${label}`);
+    const haystack = `${r.url}\n${body}`;
+    let decoded = haystack;
+    try {
+      decoded = decodeURIComponent(haystack);
+    } catch {
+      // A malformed escape is still checked in its raw form.
+    }
+    for (const secret of secrets) {
+      if (haystack.includes(secret) || decoded.includes(secret)) {
+        violations.push(`request carries student/CSV text: ${label}`);
+      }
+    }
+  }
+  expect(violations).toEqual([]);
+}
+
+test("grade page grades offline, exports both CSVs and stores nothing", async ({ page }) => {
+  const audit = auditRequests(page);
   await page.goto("/?grade");
   await page.evaluate(() => {
     localStorage.clear();
@@ -160,6 +241,7 @@ test("grade page grades offline, exports both CSVs and stores nothing", async ({
   await expect(page.getByText(/Assignment loaded: Homework: NJ by hand/)).toBeVisible();
 
   await dropResponseCsv(page);
+  audit.start();
   await expect(page.getByText(/detected export: google-forms/)).toBeVisible();
   await expect(page.getByLabel("Student ID column")).toHaveValue("1");
   await expect(page.getByLabel("Completion-code column")).toHaveValue("2");
@@ -172,9 +254,20 @@ test("grade page grades offline, exports both CSVs and stores nothing", async ({
   await expect(table).toContainText("missing");
   await expect(page.getByText(/2 students\./)).toBeVisible();
 
-  const resultsDownload = page.waitForEvent("download");
+  const resultsDownloadEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download results CSV" }).click();
-  expect((await resultsDownload).suggestedFilename()).toBe("neophylo-results.csv");
+  const resultsDownload = await resultsDownloadEvent;
+  expect(resultsDownload.suggestedFilename()).toBe("neophylo-results.csv");
+  const resultsText = readFileSync(await resultsDownload.path(), "utf8");
+  const resultsLines = resultsText.split("\r\n");
+  expect(resultsLines[0]).toBe(
+    "student_id,code,other_codes,score,max,percent,flags," +
+    "task_1_first,task_1_final,task_2_first,task_2_final",
+  );
+  expect(resultsLines).toContain(
+    `"student01@example.edu","${STUDENT01_CODE}","",3,3,100,"",` +
+    "correct,correct,correct,correct",
+  );
 
   const gradebook = readFileSync(
     resolve("e2e", "..", "src", "grade", "__fixtures__", "moodle-gradebook.csv"),
@@ -185,9 +278,21 @@ test("grade page grades offline, exports both CSVs and stores nothing", async ({
     buffer: gradebook,
   });
   await page.getByLabel("Gradebook assignment column").selectOption("6");
-  const filledDownload = page.waitForEvent("download");
+  const filledDownloadEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download filled gradebook" }).click();
-  expect((await filledDownload).suggestedFilename()).toBe("filled-moodle-gradebook.csv");
+  const filledDownload = await filledDownloadEvent;
+  expect(filledDownload.suggestedFilename()).toBe("filled-moodle-gradebook.csv");
+  const filledBytes = readFileSync(await filledDownload.path());
+  const gradebookText = gradebook.toString("utf8");
+  const expectedGradebookText = gradebookText
+    .replace('student01@example.edu,,"keep', 'student01@example.edu,3,"keep')
+    .replace("student02@example.edu,7.5,,", "student02@example.edu,0,,");
+  expect(expectedGradebookText).not.toBe(gradebookText);
+  const expectedGradebookBytes = Buffer.from(expectedGradebookText, "utf8");
+  expect(filledBytes.toString("utf8").split("\r\n")).toEqual(
+    expectedGradebookText.split("\r\n"),
+  );
+  expect(filledBytes.equals(expectedGradebookBytes)).toBe(true);
 
   const scan = await new AxeBuilder({ page }).analyze();
   const serious = scan.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -205,7 +310,14 @@ test("grade page grades offline, exports both CSVs and stores nothing", async ({
   expect(stored.cookie).toBe("");
   expect(stored.indexed).toEqual([]);
   expect(stored.url).not.toContain(STUDENT01_CODE);
-  expect(external).toEqual([]);
+  expect(audit.requests.length).toBeGreaterThan(0);
+  expectPostDropRequestsClean(audit.requests, page.url(), [
+    "student01@example.edu",
+    "student02@example.edu",
+    STUDENT01_CODE,
+    "Timestamp,Email Address,Paste your NeoPhylo completion code",
+    responseCsv(),
+  ]);
 });
 
 
@@ -244,6 +356,29 @@ test("coarse-pointer Grade controls are at least 40 by 40 px", async ({ browser 
     expect(box!.width, `${name} width`).toBeGreaterThanOrEqual(39.95);
     expect(box!.height, `${name} height`).toBeGreaterThanOrEqual(39.95);
   }
+  await context.close();
+});
+
+test("coarse-pointer other-codes summary is at least 40 by 40 px", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: "http://localhost:4173",
+    viewport: { width: 360, height: 740 },
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  const repeatedCodeCsv = [
+    "Timestamp,Email Address,Paste your NeoPhylo completion code",
+    `11/20/2026 10:00:00,student01@example.edu,${STUDENT01_CODE}`,
+    `11/20/2026 10:05:00,student01@example.edu,${STUDENT01_CODE}`,
+    "",
+  ].join("\n");
+  await driveToResults(page, repeatedCodeCsv);
+  const summary = page.locator(".grade-other-codes summary");
+  await expect(summary).toBeVisible();
+  const box = await summary.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeGreaterThanOrEqual(39.95);
+  expect(box!.height).toBeGreaterThanOrEqual(39.95);
   await context.close();
 });
 

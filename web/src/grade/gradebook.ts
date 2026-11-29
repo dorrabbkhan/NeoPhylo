@@ -37,7 +37,13 @@ function isNl(c: string): boolean {
   return c === "\n" || c === "\r";
 }
 
-function finishCell(text: string, start: number, end: number, value: string): CellSpan {
+function finishCell(
+  text: string,
+  start: number,
+  end: number,
+  value: string,
+  offset: number,
+): CellSpan {
   let lead = 0;
   while (lead < end - start && (text[start + lead] === " " || text[start + lead] === "\t")) lead += 1;
   let trail = 0;
@@ -50,17 +56,22 @@ function finishCell(text: string, start: number, end: number, value: string): Ce
   const last = end - trail - 1;
   const quoted = text[first] === '"' && text[last] === '"' && first < last;
   return {
-    start,
-    end,
-    innerStart: quoted ? first + 1 : first,
-    innerEnd: quoted ? last : end - trail,
+    start: start + offset,
+    end: end + offset,
+    innerStart: (quoted ? first + 1 : first) + offset,
+    innerEnd: (quoted ? last : end - trail) + offset,
     value,
   };
 }
 
-/** Lenient positional scan matching parseCsv's malformed-input behavior. */
+/** Lenient positional scan matching parseCsv's malformed-input behavior.
+ * Values are parsed after the same leading-BOM skip parseCsv makes, while
+ * every span is shifted back onto the original string so rewrites preserve
+ * the BOM bytes exactly. */
 export function scanCsvSpans(text: string): RowSpan[] {
-  const delim: CsvDelimiter = sniffDelimiter(text);
+  const offset = text.startsWith("\ufeff") ? 1 : 0;
+  const input = offset === 1 ? text.slice(1) : text;
+  const delim: CsvDelimiter = sniffDelimiter(input);
   const rows: RowSpan[] = [];
   let cells: CellSpan[] = [];
   let cellStart = 0;
@@ -70,7 +81,7 @@ export function scanCsvSpans(text: string): RowSpan[] {
   let afterQuote = false;
 
   const endCell = (end: number) => {
-    cells.push(finishCell(text, cellStart, end, value));
+    cells.push(finishCell(input, cellStart, end, value, offset));
     value = "";
     quotedCell = false;
     afterQuote = false;
@@ -81,11 +92,11 @@ export function scanCsvSpans(text: string): RowSpan[] {
     cells = [];
   };
 
-  for (let i = 0; i < text.length; i += 1) {
-    const c = text[i];
+  for (let i = 0; i < input.length; i += 1) {
+    const c = input[i];
     if (inQuotes) {
       if (c === '"') {
-        if (text[i + 1] === '"') {
+        if (input[i + 1] === '"') {
           value += '"';
           i += 1;
         } else {
@@ -107,7 +118,7 @@ export function scanCsvSpans(text: string): RowSpan[] {
     }
     if (isNl(c)) {
       endRow(i);
-      if (c === "\r" && text[i + 1] === "\n") i += 1;
+      if (c === "\r" && input[i + 1] === "\n") i += 1;
       cellStart = i + 1;
       continue;
     }
@@ -115,7 +126,7 @@ export function scanCsvSpans(text: string): RowSpan[] {
     afterQuote = false;
     value += c;
   }
-  if (value.length > 0 || cells.length > 0 || text.endsWith(delim)) endRow(text.length);
+  if (value.length > 0 || cells.length > 0 || input.endsWith(delim)) endRow(input.length);
   return rows;
 }
 
@@ -256,11 +267,17 @@ export function fillGradebook(
   return fillGradebookDetailed(gradebookCsv, results, column).csv;
 }
 
+const PLAIN_SIGNED_NUMBER = /^[+-]?[0-9][0-9 ().,-]*$/;
+
 function csvCell(value: string): string {
   // Spreadsheet formula injection guard: a leading apostrophe makes Excel,
-  // Sheets and LibreOffice treat the cell as text while displaying the
-  // original student id/code.
-  const guarded = /^[=+\-@]/.test(value) ? `'${value}` : value;
+  // Sheets and LibreOffice treat the cell as text. Plain signed numbers and
+  // phone-style IDs are legitimate numeric-looking text, not formulas.
+  const alwaysDangerous = value.startsWith("=") || value.startsWith("@") ||
+    value.startsWith("\t") || value.startsWith("\r");
+  const signedDanger = (value.startsWith("+") || value.startsWith("-")) &&
+    !PLAIN_SIGNED_NUMBER.test(value);
+  const guarded = alwaysDangerous || signedDanger ? `'${value}` : value;
   return `"${guarded.replaceAll('"', '""')}"`;
 }
 

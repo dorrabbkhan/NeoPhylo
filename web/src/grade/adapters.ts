@@ -80,7 +80,7 @@ export function detectGradebook(header: string[]): GradebookKind {
     return "canvas";
   }
   if (
-    hasAny(header, ["id number"]) &&
+    (hasAny(header, ["id number"]) || hasAny(header, ["username"])) &&
     (hasAny(header, ["first name"]) || hasAny(header, ["surname"]))
   ) {
     return "moodle";

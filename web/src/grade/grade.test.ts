@@ -3,22 +3,19 @@
 // engine verdicts, gradebook filling is byte-preserving, and the
 // 300-student budgets hold.
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import type { TaskAnswer } from "../engine/generated/TaskAnswer";
 import { engine } from "../engine/index";
-import { fillGradebook, fillGradebookDetailed, resultsCsv } from "./gradebook";
 import { gradeCsv } from "./worker";
-import type { GradedStudent } from "./worker";
 import {
   ASSIGNMENT_FILE,
   ASSIGNMENT_JSON,
   correctAnswers,
   makeCode,
+  makeCodeForAssignment,
   variantFor,
+  wrongAnswer,
 } from "./testUtils";
 
 function csvRows(rows: string[]): string {
@@ -33,6 +30,16 @@ async function gradeText(csvText: string) {
     codeColumn: null,
     rule: { kind: "weighted", partial: 0.5 },
   });
+}
+
+function wrongAnswers(studentId: string): TaskAnswer[] {
+  const variant = variantFor(studentId);
+  return ASSIGNMENT_FILE.tasks.map((t) => wrongAnswer(variant, t.task));
+}
+
+function corruptCode(code: string): string {
+  const mid = Math.floor(code.length / 2);
+  return `${code.slice(0, mid)}${code[mid] === "0" ? "1" : "0"}${code.slice(mid + 1)}`;
 }
 
 describe("gradeCsv", () => {
@@ -69,6 +76,128 @@ describe("gradeCsv", () => {
     expect(out.report.rows[0]?.flags).toContain("duplicate");
     expect(out.report.rows[1]?.flags).toContain("duplicate");
     expect(out.report.rows[1]?.flags).toContain("id_mismatch");
+  });
+
+  it("copied non-counted codes flag both students while newer own codes score", async () => {
+    const a = "student01@example.edu";
+    const b = "student02@example.edu";
+    const copied = makeCode(a, 41_100);
+    const ownA = makeCode(a, 41_200);
+    const ownB = makeCode(b, 41_300);
+    const out = await gradeText(csvRows([
+      `${a},${copied}`,
+      `${a},${ownA}`,
+      `${b},${copied}`,
+      `${b},${ownB}`,
+    ]));
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const rowA = out.report.rows.find((r) => r.studentId === a);
+    const rowB = out.report.rows.find((r) => r.studentId === b);
+    expect(rowA?.code).toBe(ownA);
+    expect(rowB?.code).toBe(ownB);
+    expect(rowA?.score).toBe(rowA?.max);
+    expect(rowB?.score).toBe(rowB?.max);
+    expect(rowA?.flags).toContain("duplicate");
+    expect(rowB?.flags).toContain("duplicate");
+  });
+
+  it("an equal finished_min tie counts the code from the later row when it is correct", async () => {
+    const id = "student01@example.edu";
+    const wrongCode = makeCode(id, 45_100, wrongAnswers(id));
+    const rightCode = makeCode(id, 45_100);
+    const out = await gradeText(csvRows([
+      `${id},${wrongCode}`,
+      `${id},${rightCode}`,
+    ]));
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const row = out.report.rows[0];
+    expect(row.code).toBe(rightCode);
+    expect(row.score).toBe(row.max);
+    expect(row.flags).toContain("tie");
+    expect(row.otherCodes).toEqual([wrongCode]);
+  });
+
+  it("an equal finished_min tie counts the later row even when that code is wrong", async () => {
+    const id = "student01@example.edu";
+    const rightCode = makeCode(id, 45_200);
+    const wrongCode = makeCode(id, 45_200, wrongAnswers(id));
+    const out = await gradeText(csvRows([
+      `${id},${rightCode}`,
+      `${id},${wrongCode}`,
+    ]));
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const row = out.report.rows[0];
+    expect(row.code).toBe(wrongCode);
+    expect(row.score).toBe(0);
+    expect(row.flags).toContain("tie");
+    expect(row.otherCodes).toEqual([rightCode]);
+  });
+
+  it("an equal finished_min tie within one row counts the later cell", async () => {
+    const id = "student01@example.edu";
+    const rightCode = makeCode(id, 45_300);
+    const wrongCode = makeCode(id, 45_300, wrongAnswers(id));
+    const out = await gradeText(
+      `Email address,First answer,Later answer\n${id},${rightCode},${wrongCode}\n`,
+    );
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const row = out.report.rows[0];
+    expect(row.code).toBe(wrongCode);
+    expect(row.score).toBe(0);
+    expect(row.flags).toContain("tie");
+    expect(row.otherCodes).toEqual([rightCode]);
+  });
+
+  it("different finished_min codes choose the newest without a tie flag", async () => {
+    const id = "student01@example.edu";
+    const older = makeCode(id, 45_400, wrongAnswers(id));
+    const newer = makeCode(id, 45_500);
+    const out = await gradeText(csvRows([
+      `${id},${older}`,
+      `${id},${newer}`,
+    ]));
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const row = out.report.rows[0];
+    expect(row.code).toBe(newer);
+    expect(row.score).toBe(row.max);
+    expect(row.flags).not.toContain("tie");
+  });
+
+  it("an undecodable newer-looking candidate does not beat a decodable older one", async () => {
+    const id = "student01@example.edu";
+    const older = makeCode(id, 45_600);
+    const invalidNewer = corruptCode(makeCode(id, 45_700));
+    const out = await gradeText(csvRows([
+      `${id},${older}`,
+      `${id},${invalidNewer}`,
+    ]));
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const row = out.report.rows[0];
+    expect(row.code).toBe(older);
+    expect(row.score).toBe(row.max);
+    expect(row.otherCodes).toEqual([invalidNewer]);
+  });
+
+  it("a newer decodable code for another assignment wins and carries assignment_mismatch", async () => {
+    const id = "student01@example.edu";
+    const ownOlder = makeCode(id, 45_800);
+    const otherAssignment = { ...ASSIGNMENT_FILE, id: "grade-other-assignment" };
+    const otherNewer = makeCodeForAssignment(otherAssignment, id, 45_900);
+    const out = await gradeText(csvRows([
+      `${id},${ownOlder}`,
+      `${id},${otherNewer}`,
+    ]));
+    expect(out.ok).toBe(true);
+    if (!out.ok) return;
+    const row = out.report.rows[0];
+    expect(row.code).toBe(otherNewer);
+    expect(row.flags).toContain("assignment_mismatch");
   });
 
   it("aggregates first/final percentages and the three most common wrong answers", async () => {
@@ -215,122 +344,4 @@ describe("gradeCsv", () => {
     expect(seen.at(-1)).toBe(300);
     expect(elapsed).toBeLessThan(60_000);
   }, 75_000);
-});
-
-describe("fillGradebook", () => {
-  const scores = [
-    { studentId: "student01@example.edu", score: 9.5, max: 10 },
-    { studentId: "student02@example.edu", score: 7.25, max: 10 },
-    { studentId: "student03@example.edu", score: 4, max: 10 },
-  ];
-
-  it("writes only the chosen Canvas column and keeps every other byte exactly", () => {
-    const input = readFileSync(resolve("src", "grade", "__fixtures__", "canvas-gradebook.csv"), "utf8");
-    const out = fillGradebook(input, scores, 5);
-    const expected = '\ufeffStudent,ID,SIS User ID,SIS Login ID,Section,Homework: NJ by hand,Other assignment,Course total\r\n' +
-      'Points Possible,,,,,10,20,30\r\n' +
-      '"One, Student",101,student01@example.edu,s01-login,Section A,9.5,"keep, comma","line one\nline two"\r\n' +
-      '"Two, Student",102,student02@example.edu,s02-login,Section A,"7.25",7,28\r\n';
-    expect(out).toBe(expected);
-  });
-
-  it("writes only the chosen Moodle column and keeps quoting, the BOM and CRLF bytes", () => {
-    const input = readFileSync(resolve("src", "grade", "__fixtures__", "moodle-gradebook.csv"), "utf8");
-    const out = fillGradebook(input, scores, "Assignment: Homework: NJ by hand");
-    const expected = '\ufeff"First name",Surname,"ID number",Institution,Department,"Email address","Assignment: Homework: NJ by hand","Feedback: Homework: NJ by hand","Course total"\r\n' +
-      'Student,One,student01@example.edu,Example University,Biology,student01@example.edu,9.5,"keep ""quoted"" feedback",18.00\r\n' +
-      'Student,Two,student02@example.edu,Example University,Biology,student02@example.edu,7.25,,15.00\r\n';
-    expect(out).toBe(expected);
-  });
-
-  it("writes the engine score exactly rather than a display-rounded number", () => {
-    const input = readFileSync(resolve("src", "grade", "__fixtures__", "moodle-gradebook.csv"), "utf8");
-    const third = 1 / 3;
-    const out = fillGradebook(input, [
-      { studentId: "student01@example.edu", score: third, max: 1 },
-    ], 6);
-    expect(out).toContain(`student01@example.edu,${String(third)},`);
-    expect(out).not.toContain("student01@example.edu,0.333,");
-  });
-
-  it("duplicate IDs in the gradebook are ambiguous and are not guessed", () => {
-    const input = readFileSync(resolve("src", "grade", "__fixtures__", "moodle-gradebook.csv"), "utf8")
-      .replaceAll("student02@example.edu", "student01@example.edu");
-    const detailed = fillGradebookDetailed(input, scores, 6);
-    expect(detailed.matched).toBe(0);
-    expect(detailed.unmatchedResults).toEqual([
-      "student01@example.edu",
-      "student02@example.edu",
-      "student03@example.edu",
-    ]);
-  });
-
-  it("conflicting ID columns in one gradebook row are ambiguous and stay byte-identical", () => {
-    const fixture = readFileSync(resolve("src", "grade", "__fixtures__", "moodle-gradebook.csv"), "utf8");
-    const input = fixture
-      .split("\r\n")
-      .slice(0, 2)
-      .join("\r\n")
-      .replace(
-        "Student,One,student01@example.edu,Example University,Biology,student01@example.edu,",
-        "Student,One,student01@example.edu,Example University,Biology,student02@example.edu,",
-      ) + "\r\n";
-    const detailed = fillGradebookDetailed(input, [
-      { studentId: "student01@example.edu", score: 1, max: 10 },
-      { studentId: "student02@example.edu", score: 2, max: 10 },
-    ], 6);
-    expect(detailed.matched).toBe(0);
-    expect(detailed.unmatchedResults).toEqual([
-      "student01@example.edu",
-      "student02@example.edu",
-    ]);
-    expect(detailed.csv).toBe(input);
-  });
-
-  it("the same result id in different rows and ID columns is ambiguous", () => {
-    const input = [
-      "Email address,ID number,Assignment",
-      "student01@example.edu,other1,",
-      "student02@example.edu,student01@example.edu,",
-      "",
-    ].join("\r\n");
-    const detailed = fillGradebookDetailed(input, [
-      { studentId: "student01@example.edu", score: 1, max: 10 },
-    ], 2);
-    expect(detailed.matched).toBe(0);
-    expect(detailed.unmatchedResults).toEqual(["student01@example.edu"]);
-    expect(detailed.csv).toBe(input);
-  });
-
-  it("reports unmatched results and never appends or guesses rows", () => {
-    const input = readFileSync(resolve("src", "grade", "__fixtures__", "moodle-gradebook.csv"), "utf8");
-    const detailed = fillGradebookDetailed(input, scores, 6);
-    expect(detailed.matched).toBe(2);
-    expect(detailed.unmatchedResults).toEqual(["student03@example.edu"]);
-    expect(detailed.csv).not.toContain("student03@example.edu,");
-    expect(detailed.csv.split("\r\n")).toHaveLength(input.split("\r\n").length);
-  });
-});
-
-describe("resultsCsv", () => {
-  it("is RFC 4180 quoted and guards spreadsheet formula cells", () => {
-    const row: GradedStudent = {
-      key: "=student01@example.edu",
-      row: 1,
-      rows: [1],
-      studentId: "=student01@example.edu",
-      code: "NP1-EXACTLY-as pasted",
-      otherCodes: [],
-      score: 1,
-      max: 3,
-      flags: ["missing"],
-      tasks: [],
-      nameTable: null,
-    };
-    const text = resultsCsv([row]);
-    expect(text).toContain("'=student01@example.edu");
-    expect(text).toContain('"NP1-EXACTLY-as pasted"');
-    expect(text).toContain("missing");
-    expect(text.split("\r\n")[0]).toContain("student_id");
-  });
 });

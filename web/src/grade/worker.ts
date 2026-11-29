@@ -32,6 +32,8 @@ export interface GradeJobInput {
   onProgress?: (done: number, total: number) => void;
 }
 
+export type GradeRowFlag = Flag | "tie";
+
 export interface GradedStudent {
   key: string;
   /** First zero-based source row (the header is row 0). */
@@ -46,7 +48,7 @@ export interface GradedStudent {
   otherCodes: string[];
   score: number;
   max: number;
-  flags: Flag[];
+  flags: GradeRowFlag[];
   tasks: TaskResult[];
   /** Variant labels used only to aggregate/display pair answers. */
   nameTable: string[] | null;
@@ -79,6 +81,9 @@ export type GradeOutcome =
 
 interface Candidate {
   row: number;
+  column: number;
+  /** Zero-based order of this NP1- candidate within its cell. */
+  position: number;
   text: string;
   payload: CodePayload | null;
   /** The exact trimmed text that decodes; for an invalid candidate, the longest paste. */
@@ -107,7 +112,7 @@ function decodeCandidate(source: string): { payload: CodePayload; text: string }
   return null;
 }
 
-function candidatesInCell(cell: string, row: number): Candidate[] {
+function candidatesInCell(cell: string, row: number, column: number): Candidate[] {
   const out: Candidate[] = [];
   const starts = /np1/gi;
   for (let m = starts.exec(cell); m !== null; m = starts.exec(cell)) {
@@ -124,6 +129,8 @@ function candidatesInCell(cell: string, row: number): Candidate[] {
       const decoded = decodeCandidate(text);
       out.push({
         row,
+        column,
+        position: out.length,
         text: decoded?.text ?? text,
         payload: decoded?.payload ?? null,
         decodedText: decoded?.text ?? text,
@@ -140,11 +147,22 @@ function candidatesInRow(row: string[], rowIndex: number, codeColumn: number | n
     : codeColumn >= 0 && codeColumn < row.length
       ? [codeColumn]
       : [];
-  return cols.flatMap((c) => candidatesInCell(row[c] ?? "", rowIndex));
+  return cols.flatMap((c) => candidatesInCell(row[c] ?? "", rowIndex, c));
 }
 
 function payloadKey(p: CodePayload): string {
   return JSON.stringify(p);
+}
+
+/** Latest Finish wins. An equal timestamp is deterministic instead of
+ * input-order accidents: the later source row wins, then the later cell
+ * in that row, then the later candidate within that cell. */
+function compareCandidates(a: Candidate, b: Candidate): number {
+  const finished = (b.payload?.finished_min ?? 0) - (a.payload?.finished_min ?? 0);
+  if (finished !== 0) return finished;
+  if (a.row !== b.row) return b.row - a.row;
+  if (a.column !== b.column) return b.column - a.column;
+  return b.position - a.position;
 }
 
 /** Count the engine's verdicts; this function never compares an answer
@@ -260,10 +278,13 @@ export async function gradeCsv(input: GradeJobInput): Promise<GradeOutcome> {
     for (const group of groups.values()) {
       const valid = group.candidates
         .filter((c) => c.payload !== null)
-        .sort((a, b) => (b.payload?.finished_min ?? 0) - (a.payload?.finished_min ?? 0));
+        .sort(compareCandidates);
       const chosen = valid[0] ?? group.candidates[0];
+      const bestFinished = valid[0]?.payload?.finished_min;
+      const tiedForLatest = bestFinished !== undefined &&
+        valid.some((c) => c !== valid[0] && c.payload?.finished_min === bestFinished);
       let score = 0;
-      let flags: Flag[] = [];
+      let flags: GradeRowFlag[] = [];
       let tasks: TaskResult[] = [];
       let code: string | null = null;
       let otherCodes: string[] = [];
@@ -289,15 +310,17 @@ export async function gradeCsv(input: GradeJobInput): Promise<GradeOutcome> {
             flags = [...result.value.flags];
             tasks = result.value.tasks;
           }
-          if (duplicatedPayloads.has(payloadKey(chosen.payload))) {
-            if (!flags.includes("duplicate")) flags.push("duplicate");
-          }
           nameTable = nameTableForStudent(
             input.assignmentJson,
             chosen.payload.student_id,
             needsPairLabels,
           );
         }
+        if (tiedForLatest && !flags.includes("tie")) flags.push("tie");
+        const sharedCopy = group.candidates.some((c) =>
+          c.payload !== null && duplicatedPayloads.has(payloadKey(c.payload)),
+        );
+        if (sharedCopy && !flags.includes("duplicate")) flags.push("duplicate");
       }
       gradedRows.push({
         key: group.key,

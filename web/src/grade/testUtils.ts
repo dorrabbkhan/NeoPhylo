@@ -47,8 +47,15 @@ function unwrap<T>(r: { ok: true; value: T } | { ok: false }, what: string): T {
   return r.value;
 }
 
+export function variantForAssignment(assignmentFile: AssignmentFile, studentId: string): Variant {
+  return unwrap(
+    engine.makeVariant(JSON.stringify(assignmentFile), studentId),
+    "makeVariant",
+  );
+}
+
 export function variantFor(studentId: string): Variant {
-  return unwrap(engine.makeVariant(ASSIGNMENT_JSON, studentId), "makeVariant");
+  return variantForAssignment(ASSIGNMENT_FILE, studentId);
 }
 
 function correctOne(variant: Variant, task: TaskRef): TaskAnswer {
@@ -68,9 +75,13 @@ function correctOne(variant: Variant, task: TaskRef): TaskAnswer {
   }
 }
 
-export function correctAnswers(variant: Variant): TaskAnswer[] {
-  const a = unwrap(engine.loadAssignment(ASSIGNMENT_JSON), "loadAssignment");
+export function correctAnswersFor(assignmentFile: AssignmentFile, variant: Variant): TaskAnswer[] {
+  const a = unwrap(engine.loadAssignment(JSON.stringify(assignmentFile)), "loadAssignment");
   return a.tasks.map((t) => correctOne(variant, t.task));
+}
+
+export function correctAnswers(variant: Variant): TaskAnswer[] {
+  return correctAnswersFor(ASSIGNMENT_FILE, variant);
 }
 
 function wrongPair(variant: Variant, task: TaskRef): TaskAnswer {
@@ -95,16 +106,17 @@ export function wrongAnswer(variant: Variant, task: TaskRef): TaskAnswer {
 }
 
 /** Encode `firsts` (and optional differing `lasts`) as a real Finish
- *  code for `studentId` at `finishedMin`. */
-export function makeCode(
+ *  code for `studentId` at `finishedMin` under any assignment file. */
+export function makeCodeForAssignment(
+  assignmentFile: AssignmentFile,
   studentId: string,
   finishedMin: number,
   firsts?: TaskAnswer[],
   lasts?: (TaskAnswer | null)[],
 ): string {
-  const variant = variantFor(studentId);
+  const variant = variantForAssignment(assignmentFile, studentId);
   const correct = firsts === undefined || lasts !== undefined
-    ? correctAnswers(variant)
+    ? correctAnswersFor(assignmentFile, variant)
     : firsts;
   const attempts: EncodeAttempt[] = correct.map((ok, i) => ({
     first: firsts?.[i] ?? ok,
@@ -112,9 +124,19 @@ export function makeCode(
     attempts: lasts?.[i] ? 2 : 1,
   }));
   return unwrap(
-    engine.encodeCode(ASSIGNMENT_JSON, variant, studentId, attempts, finishedMin),
+    engine.encodeCode(JSON.stringify(assignmentFile), variant, studentId, attempts, finishedMin),
     "encodeCode",
   );
+}
+
+/** Encode a real Finish code for the shared grade fixture assignment. */
+export function makeCode(
+  studentId: string,
+  finishedMin: number,
+  firsts?: TaskAnswer[],
+  lasts?: (TaskAnswer | null)[],
+): string {
+  return makeCodeForAssignment(ASSIGNMENT_FILE, studentId, finishedMin, firsts, lasts);
 }
 
 /** Read a CSV fixture and substitute its `{{code:<id>}}` placeholders

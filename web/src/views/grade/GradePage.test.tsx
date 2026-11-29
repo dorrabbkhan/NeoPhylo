@@ -72,6 +72,47 @@ describe("GradePage", () => {
     expect(screen.getByRole("button", { name: "Grade responses" })).toBeTruthy();
   });
 
+  it("lists the student's other codes in the results table", async () => {
+    render(<GradePage />);
+    fireEvent.change(screen.getByLabelText("Assignment link"), {
+      target: { value: encodeAssignmentLink(ASSIGNMENT_FILE) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Load assignment" }));
+    await screen.findByText(/Assignment loaded/);
+    const id = "student01@example.edu";
+    const older = makeCode(id, 52_000);
+    const newer = makeCode(id, 52_100);
+    const csv = `Email address,Answer\n${id},${older}\n${id},${newer}\n`;
+    fireEvent.change(screen.getByLabelText("Choose assignment and CSV files"), {
+      target: { files: [file("responses.csv", csv)] },
+    });
+    await screen.findByText("Loaded responses.csv. Confirm the columns before grading.");
+    fireEvent.click(screen.getByRole("button", { name: "Grade responses" }));
+    const table = await screen.findByRole("table", { name: "Grading results" }, { timeout: 5_000 });
+    expect(table.textContent).toContain("1 other code");
+    expect(table.textContent).toContain(older);
+  }, 10_000);
+
+  it("shows the tie flag in the results table", async () => {
+    render(<GradePage />);
+    fireEvent.change(screen.getByLabelText("Assignment link"), {
+      target: { value: encodeAssignmentLink(ASSIGNMENT_FILE) },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Load assignment" }));
+    await screen.findByText(/Assignment loaded/);
+    const id = "student01@example.edu";
+    const first = makeCode(id, 53_000);
+    const second = makeCode(id, 53_000);
+    const csv = `Email address,Answer\n${id},${first}\n${id},${second}\n`;
+    fireEvent.change(screen.getByLabelText("Choose assignment and CSV files"), {
+      target: { files: [file("responses.csv", csv)] },
+    });
+    await screen.findByText("Loaded responses.csv. Confirm the columns before grading.");
+    fireEvent.click(screen.getByRole("button", { name: "Grade responses" }));
+    const table = await screen.findByRole("table", { name: "Grading results" }, { timeout: 5_000 });
+    expect(table.textContent).toContain("tie");
+  }, 10_000);
+
   it("an empty or header-only CSV shows a named error state, never a crash", async () => {
     render(<GradePage />);
     fireEvent.change(screen.getByLabelText("Assignment link"), {

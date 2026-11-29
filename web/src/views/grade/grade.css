@@ -198,6 +198,27 @@
   color: var(--color-text-muted);
 }
 
+.grade-other-codes summary {
+  cursor: pointer;
+  color: var(--color-text-h);
+}
+
+.grade-other-codes summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.grade-other-codes ul {
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-16);
+}
+
+.grade-other-codes code {
+  font-family: var(--font-mono);
+  font-size: var(--size-xs);
+  overflow-wrap: anywhere;
+}
+
 .grade-task-stats {
   max-width: 100%;
   overflow-x: auto;
@@ -216,7 +237,8 @@
   .grade-field input[type="text"],
   .grade-field textarea,
   .grade-actions .btn,
-  .grade-export-row .btn {
+  .grade-export-row .btn,
+  .grade-other-codes summary {
     min-width: 40px;
     min-height: 40px;
   }

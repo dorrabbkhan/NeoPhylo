@@ -42,7 +42,8 @@ export function ExportPanel({ rows }: { rows: GradedStudent[] }) {
         setError(`The gradebook '${f.name}' is larger than 20 MB.`);
         return;
       }
-      const text = await f.text();
+      const bytes = await f.arrayBuffer();
+      const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
       setGradebook({ name: f.name, text, rows: parseCsv(text) });
       setGradebookColumn("");
       setStatus(`Loaded gradebook ${f.name}; choose the assignment column.`);

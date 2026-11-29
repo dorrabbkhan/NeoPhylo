@@ -44,7 +44,18 @@ export function ResultsTable({ rows }: { rows: GradedStudent[] }) {
               <td>
                 {row.otherCodes.length === 0
                   ? "none"
-                  : `${row.otherCodes.length} older or invalid`}
+                  : (
+                    <details className="grade-other-codes">
+                      <summary>
+                        {row.otherCodes.length === 1 ? "1 other code" : `${row.otherCodes.length} other codes`}
+                      </summary>
+                      <ul>
+                        {row.otherCodes.map((other, i) => (
+                          <li key={`${i}:${other}`}><code>{other}</code></li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
               </td>
             </tr>
           ))}
