@@ -10770,6 +10770,8 @@ were regenerated in the pinned image — no other baseline changed.
 
 - **Files outside the Files block:** `web/src/grade/__fixtures__/captured/bio101-nj-hw1.neophylo-assignment.json`
   (the captured assignment is required to grade the captured response export with the real engine),
+  `web/src/grade/__fixtures__/captured/moodle-gradebook-filled.csv` (the byte-exact accepted import
+  oracle; the plan's Files block names only the unfilled captured gradebook),
   `web/src/grade/captured.test.ts` (the conductor-required adapter/grading test file for the captured
   exports), `web/e2e/fullLoopStudents.ts` and `web/e2e/fullLoopMoodle.ts` (the full loop's student-flow
   driver and captured-Moodle CSV/Grade-page helpers; split out so every file stays single-purpose and
