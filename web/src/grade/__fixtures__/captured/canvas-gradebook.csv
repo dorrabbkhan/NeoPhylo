@@ -1,0 +1,5 @@
+Student,ID,SIS User ID,SIS Login ID,Section,Submit your NeoPhylo code (1),NeoPhylo: Homework NJ (2),Assignments Current Points,Assignments Final Points,Assignments Current Score,Assignments Unposted Current Score,Assignments Final Score,Assignments Unposted Final Score,Current Points,Final Points,Current Score,Unposted Current Score,Final Score,Unposted Final Score
+    Points Possible,,,,,1.00,3.00,(read only),(read only),(read only),(read only),(read only),(read only),(read only),(read only),(read only),(read only),(read only),(read only)
+"García, José",4,S2003,jose.garcia@uni.example,BIO 101 Phylogenetics,0.00,,0.00,0.00,,,0.00,0.00,0.00,0.00,,,0.00,0.00
+"Lopez, Ana",2,S2001,ana.lopez@uni.example,BIO 101 Phylogenetics,0.00,,0.00,0.00,,,0.00,0.00,0.00,0.00,,,0.00,0.00
+"Okafor, Ben",3,S2002,ben.okafor@uni.example,BIO 101 Phylogenetics,0.00,,0.00,0.00,,,0.00,0.00,0.00,0.00,,,0.00,0.00

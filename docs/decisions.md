@@ -10776,6 +10776,7 @@ were regenerated in the pinned image — no other baseline changed.
   exports), `web/e2e/fullLoopStudents.ts` and `web/e2e/fullLoopMoodle.ts` (the full loop's student-flow
   driver and captured-Moodle CSV/Grade-page helpers; split out so every file stays single-purpose and
   under the ~400-line rule). `docs/decisions.md` itself is the required deviation record.
+- **Canvas follow-up files outside the Files block:** `web/src/grade/__fixtures__/captured/bio101-nj-hw1-canvas.neophylo-assignment.json` (the captured Canvas assignment needed for real-engine grading) and `web/src/grade/captured.test.ts` (the added captured-Canvas test blocks).
 - **Adapters unchanged:** the real Moodle 4.5 responses and gradebook exports are detected and graded by
   the existing adapters; the captured-file tests pass without any change to `web/src/grade/adapters.ts`.
 - **Canvas:** no `canvas-*.csv` captured fixtures exist because the conductor did not bring up a local
