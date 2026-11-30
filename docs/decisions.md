@@ -10806,8 +10806,14 @@ were regenerated in the pinned image — no other baseline changed.
   asserted inside that printable width. Sizes are compared at centi-pixel
   precision because the svg's fractional device-pixel geometry otherwise
   reports 12 px as about 11.9998 px.
+- **Print pagination (fix round 1):** in print media the app shell's
+  viewport-height chain is unset and the center/grid scroll containers flow
+  at natural height, so a tall tree paginates instead of being clipped.
+  The interactive lesson footer (stepper and footer links) is hidden in
+  print rather than re-flowed after the tree; it has no paper use, and the
+  choice keeps it from overlaying the tree. Screen CSS is unchanged.
 - **Files outside the Files block:** `web/src/views/App.tsx` (the actual
   lab tree print path above), `web/e2e/lab-print.spec.ts` (the
-  conductor-required Chromium print-emulation test), and
-  `docs/decisions.md` (this required record). No files under `fixtures/`
-  or `crates/` changed.
+  conductor-required Chromium print-emulation test), `web/src/index.css`
+  (the print-only shell pagination fix), and `docs/decisions.md` (this
+  required record). No files under `fixtures/` or `crates/` changed.

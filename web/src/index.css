@@ -3394,3 +3394,34 @@ button,
   color: var(--color-support-weak);
   font-weight: normal;
 }
+
+@media print {
+  html:has(.app),
+  body:has(.app),
+  #root:has(.app),
+  .app {
+    height: auto;
+  }
+
+  .app {
+    display: block;
+  }
+
+  .app .app-grid,
+  .app .col-controls,
+  .app .col-center,
+  .app .col-explain,
+  .app .col-center > .prompts,
+  .app .tree-canvas {
+    overflow: visible;
+  }
+
+  .app .col-center > .prompts,
+  .app .tree-canvas {
+    max-height: none;
+  }
+
+  .app-footer {
+    display: none;
+  }
+}

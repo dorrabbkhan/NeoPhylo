@@ -10,8 +10,11 @@ import { stepToEnd, waitForApp } from "./helpers";
 /** The A4 printable width in CSS px at the shared 15 mm @page margins
  * (210 − 2·15 = 180 mm at 96 dpi), matching TreeView's PRINT_PANEL_PX. */
 const PRINTABLE_W = Math.round(((210 - 2 * 15) * 96) / 25.4); // 680
+/** The printable height used for print-emulation layout checks
+ * (255 mm at 96 dpi). */
+const PRINTABLE_H = Math.round((255 * 96) / 25.4); // 964
 
-test("the widest lab tree keeps every tree text element at least 12 px in print", async ({
+test("the widest lab tree prints unclipped with every tree text element at least 12 px", async ({
   page,
   browserName,
 }) => {
@@ -46,19 +49,111 @@ test("the widest lab tree keeps every tree text element at least 12 px in print"
   const svg = page.locator('svg[aria-label="Inferred tree"]');
   await expect(svg).toBeVisible();
   await page.emulateMedia({ media: "print" });
+  // Use the printed page's box for the emulated layout: the very wide
+  // screen viewport is what exposed the original width bug, but clipping
+  // and overlay hit-testing need the same box the print refit targets.
+  await page.setViewportSize({ width: PRINTABLE_W, height: PRINTABLE_H });
   // printFit reconciles the emulated print query on a light interval;
-  // give that interval and the React render time to land before measuring.
+  // give that interval, the ResizeObserver and the React render time to
+  // land before measuring.
   await page.waitForTimeout(600);
+
+  const leafLayout = await svg.evaluate((el) => {
+    const leaves = [...el.querySelectorAll("text")].filter((t) =>
+      (t.textContent ?? "").includes("_"),
+    );
+    return leaves.map((t) => {
+      const rect = t.getBoundingClientRect();
+      const clippedBy: string[] = [];
+      for (
+        let ancestor: Element | null = t.parentElement;
+        ancestor !== null;
+        ancestor = ancestor.parentElement
+      ) {
+        const style = getComputedStyle(ancestor);
+        const overflowY =
+          style.overflowY !== "visible" ? style.overflowY : style.overflow;
+        if (overflowY === "visible") continue;
+        const ancestorRect = ancestor.getBoundingClientRect();
+        const bottom = rect.bottom - ancestorRect.top;
+        if (bottom > ancestor.clientHeight) {
+          const cls =
+            typeof ancestor.className === "string" && ancestor.className !== ""
+              ? `.${ancestor.className.split(/\s+/).join(".")}`
+              : "";
+          clippedBy.push(
+            `${ancestor.tagName.toLowerCase()}${cls} ` +
+              `overflow-y=${overflowY} clientHeight=${ancestor.clientHeight.toFixed(2)} ` +
+              `textBottom=${bottom.toFixed(2)}`,
+          );
+        }
+        if (ancestor === document.body) break;
+      }
+      return { label: t.textContent ?? "", clippedBy };
+    });
+  });
+  expect(
+    leafLayout.length,
+    "the inferred tree draws the lab's 27 leaf-name text elements",
+  ).toBe(27);
+
+  const leafProblems: string[] = [];
+  for (const leaf of leafLayout) {
+    for (const clipped of leaf.clippedBy) {
+      leafProblems.push(`${leaf.label} is clipped by ${clipped}`);
+    }
+  }
+
+  for (let i = 0; i < leafLayout.length; i++) {
+    const hit = await svg.evaluate((el, leafIndex) => {
+      const leaves = [...el.querySelectorAll("text")].filter((t) =>
+        (t.textContent ?? "").includes("_"),
+      );
+      const t = leaves[leafIndex];
+      t.scrollIntoView({ block: "center", inline: "center" });
+      const rect = t.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const hitEl = document.elementFromPoint(x, y);
+      const describe = (node: Element | null) => {
+        if (node === null) return "nothing";
+        const cls =
+          typeof node.className === "string" && node.className !== ""
+            ? `.${node.className.split(/\s+/).join(".")}`
+            : "";
+        return `${node.tagName.toLowerCase()}${cls}`;
+      };
+      return {
+        label: t.textContent ?? "",
+        x,
+        y,
+        hit: describe(hitEl),
+        insideTree: hitEl !== null && (hitEl === el || el.contains(hitEl)),
+      };
+    }, i);
+    if (!hit.insideTree) {
+      leafProblems.push(
+        `${hit.label} hit-test at (${hit.x.toFixed(1)}, ${hit.y.toFixed(1)}) ` +
+          `reaches ${hit.hit}, outside the inferred tree svg`,
+      );
+    }
+  }
+  expect(
+    leafProblems,
+    leafProblems.length === 0
+      ? "no leaf is clipped or overlaid in print"
+      : `printed leaf layout problems:\n${leafProblems.join("\n")}`,
+  ).toEqual([]);
 
   const report = await svg.evaluate((el, printableW) => {
     const width = parseFloat(el.getAttribute("width") ?? "0");
     const rect = el.getBoundingClientRect();
     const viewW = (el as SVGSVGElement).viewBox.baseVal.width;
     const screenScale = viewW > 0 ? rect.width / viewW : 1;
-    // Chromium's print-media emulation keeps the wide screen viewport, so
-    // the svg is not scaled in the emulated layout. A real print layout is
-    // printableW wide; when an unrefit svg is wider than that, the print
-    // stylesheet's max-width rule scales it by printableW / width. Measure
+    // The explicit printable-box resize normally renders the refit svg at
+    // scale 1. Keep the scale calculation as a guard: if the refit fails
+    // and the svg stays wider than printableW, the print stylesheet's
+    // max-width rule scales it by printableW / width, and this measures
     // the size text would render at in that print layout.
     const printScale = Math.min(1, printableW / width) * screenScale;
     return {
