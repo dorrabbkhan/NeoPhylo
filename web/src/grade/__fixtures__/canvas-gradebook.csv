@@ -1,0 +1,5 @@
+﻿Student,ID,SIS User ID,SIS Login ID,Section,Homework: NJ by hand,Other assignment,Course total
+Points Possible,,,,,10,20,30
+"One, Student",101,student01@example.edu,s01-login,Section A,,"keep, comma","line one
+line two"
+"Two, Student",102,student02@example.edu,s02-login,Section A,"",7,28

@@ -10603,3 +10603,51 @@ were regenerated in the pinned image — no other baseline changed.
   under the 0.001 pixel ratio — regenerated with
   `--update-snapshots=all`, which rewrites passing snapshots too;
   the default `changed` mode had silently kept them stale).
+
+### v1.5 Task 9 (offline Grade page)
+
+- **Resolved assignment JSON needs a small resolver:** `engine.grade`
+  requires the exact resolved `.neophylo-assignment.json` text, while
+  `decodeAssignmentLink` returns only the engine `Assignment`. The new
+  `web/src/grade/assignment.ts` unwraps the `#a=` envelope or dropped
+  file, injects built-in served text through the existing `builtinText`
+  resolver, and validates with `engine.loadAssignment`; it does not
+  reimplement assignment validation.
+- **Wrong pair answers are aggregated by taxon label:** codes store pair
+  answers as indices into each student's variant matrix, so counting raw
+  indices would split the same species pair across variants. The new
+  `web/src/grade/answers.ts` reconstructs the variant name table with
+  engine parsers solely for display/aggregation; correctness still comes
+  only from `engine.grade`. Numeric answers use the engine precision
+  table.
+- **Missing and invalid submissions score 0:** rows with no decodable
+  code remain in the results with `missing` or `checksum`, carry the
+  assignment's maximum score as their denominator, and export as zero
+  points. Multiple rows for one LMS id are one student; the valid code
+  with the greatest decoded `finished_min` counts and all others are
+  listed. If only invalid candidates exist, the first invalid candidate
+  is the row's submission.
+- **Equal-`finished_min` tie rule (conductor default for the owner to confirm (2026-11-29)):** the valid code with the greatest decoded `finished_min` still counts; when several valid codes tie for that greatest timestamp, the code from the later source row counts (and, within one row, the later cell, then the later candidate in that cell), the row carries the web-side `tie` flag, and every other tied code remains listed. An undecodable newer-looking candidate never beats a decodable older one because it has no decoded timestamp; a newer decodable code for another assignment does win by timestamp and is graded with `assignment_mismatch`.
+- **Gradebook matching never uses names:** Canvas `SIS User ID`,
+  `SIS Login ID`, `Integration ID` or `ID` and Moodle `ID number`,
+  `Email address` or `Username` are tried in order. A Moodle export whose
+  only identifier column is `Username` is still recognised from its
+  `First name`/`Surname` layout. Blank, ambiguous or absent identifiers
+  are reported as unmatched rather than guessed; no
+  gradebook rows are appended. Results percentages are rounded for CSV
+  display only; the engine's score is written to the gradebook.
+- **Files outside the Files block:** `web/src/grade/assignment.ts`,
+  `web/src/grade/answers.ts`, `web/src/grade/testUtils.ts` (the shared
+  real-engine fixture-code helper), `web/src/views/grade/ExportPanel.tsx`,
+  `web/src/views/grade/columnLabel.ts` and `web/src/views/grade/grade.css`
+  (the hard file-size and one-job-per-file rules — `GradePage.tsx` stays
+  under 400 lines), `web/e2e/visualScenes.ts` (the required `grade-empty`
+  and `grade-results` scenes), and the new `web/e2e/__screenshots__/grade-*`
+  baselines. `docs/decisions.md` itself is the required deviation record.
+- **Results CSV formula guard:** every text cell is RFC 4180-quoted.
+  Cells starting with `=`, `@`, a tab or a carriage return are always
+  apostrophe-guarded; cells starting with `+` or `-` are guarded unless
+  the whole cell matches `^[+-]?[0-9][0-9 ().,-]*$` (a plain signed
+  number or phone-style number). Thus `+491234`, `+49 (0) 30 1234` and
+  `-5` stay unchanged, formula-like `-1+1` and `-SUM(A1)` are guarded,
+  and completion-code text is unchanged.
