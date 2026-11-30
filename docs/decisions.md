@@ -10776,7 +10776,7 @@ were regenerated in the pinned image — no other baseline changed.
   exports), `web/e2e/fullLoopStudents.ts` and `web/e2e/fullLoopMoodle.ts` (the full loop's student-flow
   driver and captured-Moodle CSV/Grade-page helpers; split out so every file stays single-purpose and
   under the ~400-line rule). `docs/decisions.md` itself is the required deviation record.
+- **Canvas follow-up files outside the Files block:** `web/src/grade/__fixtures__/captured/bio101-nj-hw1-canvas.neophylo-assignment.json` (the captured Canvas assignment needed for real-engine grading) and `web/src/grade/captured.test.ts` (the added captured-Canvas test blocks).
 - **Adapters unchanged:** the real Moodle 4.5 responses and gradebook exports are detected and graded by
   the existing adapters; the captured-file tests pass without any change to `web/src/grade/adapters.ts`.
-- **Canvas:** no `canvas-*.csv` captured fixtures exist because the conductor did not bring up a local
-  Canvas instance on this machine; the PR description carries the pilot-export follow-up for Task 12.
+- **Canvas:** the owner asked for Canvas after #194 merged; the conductor brought up open-source Canvas (Docker dev setup) and captured Classic Quiz Student Analysis and gradebook exports (PR #195). Canvas New Quizzes is a separate Instructure service that is not part of open-source Canvas, so the `canvas-new` adapter stays checked against the documented format only; the Task 12 guide asks pilots for a real New Quizzes export.
