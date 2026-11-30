@@ -35,7 +35,7 @@ export type AssignmentObject = Record<string, unknown> & {
   tasks: { task: TaskRef; points: number }[];
 };
 
-interface AnswerPlan {
+export interface AnswerPlan {
   pairFirstCorrect: boolean;
   pairFinalCorrect: boolean;
   numericFirstCorrect: boolean;
@@ -49,6 +49,7 @@ export interface StudentRun {
   lastName: string;
   idNumber: string;
   code: string;
+  plan: AnswerPlan;
 }
 
 export const TASKS: { task: TaskRef; points: number }[] = [
@@ -268,5 +269,6 @@ export async function takeAssignment(
     lastName: `Learner${String(studentNumber).padStart(2, "0")}`,
     idNumber: `S${1000 + studentNumber}`,
     code,
+    plan: answers,
   };
 }

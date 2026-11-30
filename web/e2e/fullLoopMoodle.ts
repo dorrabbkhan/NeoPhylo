@@ -87,6 +87,13 @@ export function expectedScores(
     if (!graded.ok) throw new Error(`grade failed: ${graded.error.kind}`);
     expect(graded.value.flags, student.id).toEqual([]);
     expect(graded.value.max, student.id).toBe(3);
+    const tasks = graded.value.tasks;
+    expect(tasks, student.id).toHaveLength(2);
+    expect(tasks.map((result) => result.task), student.id).toEqual([0, 1]);
+    expect(tasks[0].first_ok, student.id).toBe(student.plan.pairFirstCorrect);
+    expect(tasks[0].final_ok, student.id).toBe(student.plan.pairFinalCorrect);
+    expect(tasks[1].first_ok, student.id).toBe(student.plan.numericFirstCorrect);
+    expect(tasks[1].final_ok, student.id).toBe(student.plan.numericFinalCorrect);
     out.set(student.id, graded.value.score);
   }
   return out;
