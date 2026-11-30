@@ -1,8 +1,8 @@
-// Captured real-Moodle export tests (v1.5 plan Task 10, spec §12):
+// Captured Moodle 4.5 and Canvas Classic export tests (v1.5 plan Task 10, spec §12):
 // the files in __fixtures__/captured came byte-for-byte from the
-// conductor's Moodle 4.5 loop. The adapters must detect their real
-// layout, the engine must grade every extracted code, and filling the
-// gradebook must reproduce the exact file Moodle accepted.
+// conductor's Moodle 4.5 and open-source Canvas Classic loops. The adapters
+// must detect their real layout, the engine must grade every extracted code,
+// and filling each gradebook must reproduce the exact file the LMS accepted.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
