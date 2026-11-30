@@ -10765,3 +10765,18 @@ were regenerated in the pinned image — no other baseline changed.
   `web/e2e/library-page.spec.ts` (the left-edge alignment
   assertion). `library-*`/`library-labs-*` regenerated (12 frames),
   the pixel diff confined to the toggle.
+
+## v1.5 Task 10 — Real LMS loop
+
+- **Files outside the Files block:** `web/src/grade/__fixtures__/captured/bio101-nj-hw1.neophylo-assignment.json`
+  (the captured assignment is required to grade the captured response export with the real engine),
+  `web/src/grade/__fixtures__/captured/moodle-gradebook-filled.csv` (the byte-exact accepted import
+  oracle; the plan's Files block names only the unfilled captured gradebook),
+  `web/src/grade/captured.test.ts` (the conductor-required adapter/grading test file for the captured
+  exports), `web/e2e/fullLoopStudents.ts` and `web/e2e/fullLoopMoodle.ts` (the full loop's student-flow
+  driver and captured-Moodle CSV/Grade-page helpers; split out so every file stays single-purpose and
+  under the ~400-line rule). `docs/decisions.md` itself is the required deviation record.
+- **Adapters unchanged:** the real Moodle 4.5 responses and gradebook exports are detected and graded by
+  the existing adapters; the captured-file tests pass without any change to `web/src/grade/adapters.ts`.
+- **Canvas:** no `canvas-*.csv` captured fixtures exist because the conductor did not bring up a local
+  Canvas instance on this machine; the PR description carries the pilot-export follow-up for Task 12.
