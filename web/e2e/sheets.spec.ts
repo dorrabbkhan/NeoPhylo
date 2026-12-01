@@ -6,8 +6,10 @@
 // - The Settings drawer (controls sections, §6.4) opens from a header
 //   button below 1280 px: focus trapped, Esc and a backdrop click
 //   close it and restore focus to the button.
-// - Below 1024 px "Coming from PHYLIP?", Licenses, Source code and
-//   Help live in a keyboard-operable "More" menu (§6.3).
+// - Below 1024 px the More menu holds the secondary items — both
+//   "Coming from …?" guides, Labs, Library, Reading trees, the tour,
+//   Licenses, Source code, Accessibility report and Help — in a
+//   keyboard-operable menu (§6.3).
 // - Under (pointer: coarse) every button, matrix cell and
 //   predict_branch target is ≥ 40×40 px (§6.5).
 // - Review Focus 5 (drawer half): an open drawer survives a
@@ -399,6 +401,7 @@ test("below 1024 the More menu holds the secondary items and works by keyboard",
     "Take the tour",
     "Licenses",
     "Source code",
+    "Accessibility report",
     "Help",
   ]);
 

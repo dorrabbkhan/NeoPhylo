@@ -13,7 +13,7 @@
 //                 every destination keeps today's activation count
 //                 (conductor's call, recorded in docs/decisions.md).
 //                 Settings and the tour keep their drawer homes.
-//   narrow  768–1023  the More menu carries the same nine secondary
+//   narrow  768–1023  the More menu carries the same ten secondary
 //                 items as today; Settings stays a direct button.
 //   compact <768   wordmark, title and one Menu button — the
 //                 PhoneMenuSheet holds everything, mode switch

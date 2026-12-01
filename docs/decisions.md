@@ -10855,11 +10855,13 @@ were regenerated in the pinned image — no other baseline changed.
   contrast fix named by the axe audit), `web/src/views/assignment/AssignmentStart.tsx`
   (the WCAG 1.3.5 email-purpose fix), `web/src/views/MatrixHeatmap.tsx` and
   `web/src/views/MatrixHeatmap.test.tsx` (the Firefox keyboard-focus visibility
-  fix and its unit pin), `web/src/views/MoreMenu.tsx`,
+  fix and its unit pin), `web/src/views/Header.tsx` (the breakpoint inventory
+  comment), `web/src/views/MoreMenu.tsx`,
   `web/src/views/MoreMenu.test.tsx`, `web/src/views/nav/PhoneMenuSheet.tsx` and
   `web/src/views/nav/PhoneMenuSheet.test.tsx` (the footer links' existing
   narrow-width homes, so the accessibility report does not disappear below
-  1024 px, and their inventory pins), and
+  1024 px, and their unit inventory pins), `web/e2e/header-nav.spec.ts` and
+  `web/e2e/sheets.spec.ts` (the same inventory's e2e pins), and
   `web/src/index.css` (the footer links' coarse-pointer
   minimum size). `web/src/views/App.tsx`, `web/src/views/guide/GuidePage.tsx`
   and `web/src/views/guide/guide.css` are the task-named site-footer and guide changes.

@@ -2,9 +2,10 @@
 // 768 px the header is wordmark + title + one Menu button, and this
 // sheet carries every destination and action the phone header and
 // the More menu offered (the Lessons list, the two guides, Labs,
-// Library, Reading trees, Settings, the tour, Licenses, Source code
-// and Help) plus the Lesson | Sandbox switch (the header pill's same
-// radiogroup, a row like Dark mode) and the Dark/Presenter toggles.
+// Library, Reading trees, Settings, the tour, Licenses, Source code,
+// Accessibility report and Help) plus the Lesson | Sandbox switch (the
+// header pill's same radiogroup, a row like Dark mode) and the
+// Dark/Presenter toggles.
 //
 // Modal contract: focus moves in on open, Tab cycles inside, Escape
 // or the ✕ button closes and the Sheet puts focus back on the Menu

@@ -9,7 +9,7 @@
 //                 the two guides move to the compact More menu;
 //                 Settings stays a direct button (the drawer holds
 //                 the tour there).
-//   narrow  768–1023  the More menu keeps all nine secondary items;
+//   narrow  768–1023  the More menu keeps all ten secondary items;
 //                 Settings direct.
 //   compact <768   wordmark, title and one Menu button; the phone
 //                 sheet carries every destination AND the Lesson |
@@ -166,7 +166,7 @@ test("medium's compact More menu holds the four overflow items and nothing else"
   ]);
 });
 
-test("narrow's More menu keeps all nine secondary items", async ({
+test("narrow's More menu keeps all ten secondary items", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 800, height: 900 });
@@ -184,6 +184,7 @@ test("narrow's More menu keeps all nine secondary items", async ({
     "Take the tour",
     "Licenses",
     "Source code",
+    "Accessibility report",
     "Help",
   ]);
 });
@@ -228,6 +229,7 @@ test("compact: the header is wordmark, title and Menu; the sheet carries the res
     "Take the tour",
     "Licenses",
     "Source code",
+    "Accessibility report",
     "Help",
   ]);
   // The in-place controls: the Mode row (M2 — the only <768 mode
