@@ -29,14 +29,15 @@ No comment is needed for passing steps.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
-| 2 | `Enter` | focus enters main content; lesson heading or main region is announced |
+| 2 | `Enter` | focus enters the main region; lesson content is announced |
 | 3 | `Down` | heading level 1 “How Neighbor-Joining works” |
-| 4 | `Tab to “Next step”` | button “Next step” with correct enabled/disabled state |
-| 5 | `Enter when enabled` | new instruction and step count are readable |
-| 6 | `Tab into the matrix` | grid “Distance matrix” or active matrix name; first active gridcell names its two taxa and value |
-| 7 | `ArrowRight then ArrowDown` | new gridcell names its two taxa and value |
-| 8 | `Tab to Concept/Math control` | switch or tab with name and on/off/selected state |
-| 9 | `Tab to each tree panel` | image “True tree” or “Inferred tree”; full SVG topology is not yet exposed (known gap) |
+| 4 | `Down` | the prediction prompt is read before the matrix |
+| 5 | `Tab into the matrix` | grid “Distance matrix”; gridcell “A, A: 0.000” is focused |
+| 6 | `ArrowDown` twice, then `ArrowRight` three times | gridcell “C, D: 0.205” is focused; each move names its two taxa and value |
+| 7 | `Enter` | the answer verdict is read and “Next step” becomes enabled |
+| 8 | `Tab to “Next step”`, then `Enter` | button “Next step”; after activation the new instruction and step count are readable |
+| 9 | `Tab to Concept/Math` | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed |
+| 10 | `Down to each tree panel` | image “True tree” or “Inferred tree”; full SVG topology is not yet exposed (known gap) |
 
 ## Walk 2 — Sandbox
 
@@ -47,10 +48,10 @@ If the app opens in Sandbox already, skip the mode change.
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab to Mode` | radio group “Mode”; “Lesson” checked or the actual current state |
-| 3 | `Arrow to Sandbox then Space` | radio “Sandbox” checked; sandbox controls appear |
+| 3 | `Tab to “Sandbox”`, then `Space` or `Enter` | radio “Sandbox” checked; sandbox controls appear (these are button-based radios; Tab, not arrows, moves between them) |
 | 4 | `Tab to paste field` | text area “Paste sequences or a tree”, empty |
 | 5 | `Tab to Import` | button “Import” with correct enabled state |
-| 6 | `Tab through gap controls` | radio group; Complete/Partial deletion state is announced |
+| 6 | `Tab to Gap treatment`, then arrows | group/fieldset “Gap treatment”; Pairwise, Complete or Partial deletion state is announced |
 | 7 | `Tab to Open dataset` | button “Open dataset…” |
 | 8 | `Enter` | dialog “Open dataset”; focus moves inside |
 | 9 | `Escape` | dialog closes; focus returns to “Open dataset…” |
@@ -62,12 +63,12 @@ If the app opens in Sandbox already, skip the mode change.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Library” |
-| 2 | `Tab through filters` | every type/level control has a name and checked/pressed state |
-| 3 | `Tab to first card link` | link named by the lesson/lab/set title |
-| 4 | `Down through card` | kind, level, minutes and summary are readable |
-| 5 | `Tab` | link “Make an assignment” |
-| 6 | `Tab` | link “Answer key” |
-| 7 | `Tab to settings disclosure` | button/disclosure with expanded or collapsed state |
+| 2 | `Tab through filters` | every type checkbox, the Level combo box and the ≤30-min checkbox has a name and checked/selected state |
+| 3 | `Down to first card title` | heading level 3 named by the lesson/lab/set title; the title is text, not a link |
+| 4 | `Down through card` | kind, level, minutes, chain when present, objectives and summary are readable |
+| 5 | `Tab through the first card's actions` | links in this relative order: “Open lesson” (or “Open lab”/“Open set”), “In-app worksheet” when present, “Paper worksheet” when present, “Answer key” when present, “Make an assignment” |
+| 6 | `Tab` | button “Copy assignment text”, expanded false |
+| 7 | `Tab to a lab settings disclosure` | disclosure summary “Settings (…)” with expanded or collapsed state |
 
 ## Walk 4 — Labs
 
@@ -76,13 +77,13 @@ If the app opens in Sandbox already, skip the mode change.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Labs” |
-| 2 | `Tab to first lab card` | link named by the lab title |
-| 3 | `Down through card` | minutes, level, chain and summary are readable |
-| 4 | `Enter on “dnadist → neighbor (F84)”` | lab page heading announces the lab title |
-| 5 | `Tab` | button “Print handout” |
-| 6 | `Tab` | link/button “Load this lab” |
-| 7 | `Tab to settings disclosure` | button/disclosure with expanded/collapsed state |
-| 8 | `Enter` | settings table appears; state becomes expanded |
+| 2 | `Down to first lab title` | heading level 3 named by the lab title; the title is text, not a link |
+| 3 | `Down through card` | minutes, level when present, the chain as code text, objectives and summary are readable |
+| 4 | `Tab to “Open lab”`, then `Enter` | link “Open lab”; the lab page heading announces the lab title |
+| 5 | `Tab` | link “Load this lab” |
+| 6 | `Tab` | link “Exercise file” on a shipped lab, then button “Print handout” after it |
+| 7 | `Tab` | region “PHYLIP defaults and the matching NeoPhylo settings” or the MEGA equivalent; the visible settings table follows |
+| 8 | `Down through the table` | table column headers and rows are announced |
 
 ## Walk 5 — Instructor guide
 
@@ -92,11 +93,12 @@ If the app opens in Sandbox already, skip the mode change.
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Instructor guide” |
 | 2 | `Tab` | link “Library” |
-| 3 | `Tab` | button “Print guide” |
-| 4 | `Down through introduction` | organisation paragraphs are readable |
+| 3 | `Tab` | link “Labs” |
+| 4 | `Tab` | button “Print guide” |
 | 5 | `Tab` | link “Accessibility Conformance Report for NeoPhylo v1.5” |
-| 6 | `Tab into a class plan` | ordered list items are links with title and minutes |
-| 7 | `Down to Total` | text such as “Total: 180 min” is read |
+| 6 | `Down through introduction` | organisation paragraphs are readable |
+| 7 | `Tab into a class plan` | ordered list items are links with title and minutes |
+| 8 | `Down to Total` | text such as “Total: 180 min” is read |
 
 ## Walk 6 — Editor and assignment builder
 
@@ -104,15 +106,19 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | heading/main text identifies the editor |
-| 2 | `Tab to Mode` | radio group; “Assignment” checked |
-| 3 | `Tab` | edit “Assignment title” with current value |
-| 4 | `Tab` | combo box “Assignment content” with selected value |
-| 5 | `Tab` | checkbox “Predict the pair joined at step 1” with correct state |
-| 6 | `Tab` | button “Add numeric task” |
-| 7 | `Tab through numeric row` | step, quantity and role combo boxes announce names and values |
-| 8 | `Tab` | button “Copy link” with correct enabled state |
-| 9 | `Tab through sample-student answers` | sample values are readable text or labelled controls |
+| 1 | `Down` | heading level 1 “Assignment builder” |
+| 2 | `Tab` | radio group “What are you making?”; radio “Assignment” checked |
+| 3 | `Tab` | combo box “Assignment content” with “How Neighbor-Joining works” selected |
+| 4 | `Tab` | edit “Assignment title” with the current value |
+| 5 | `Tab` | text area “Instructions (optional)” |
+| 6 | `Tab` | combo box “Student id prompt” with its selected value |
+| 7 | `Tab` | radio “Practice — students see each task's verdict as they go” or the actual mode state |
+| 8 | `Tab` | checkbox “Each student gets their own variation” with correct state |
+| 9 | `Tab` | checkbox “Predict the pair joined at step 1”; press `Space` to check it |
+| 10 | `Tab through the numeric row` | combo boxes “Join step”, “Quantity” and “Target” announce names and values |
+| 11 | `Tab` | button “Add numeric task” |
+| 12 | `Tab` | button “Copy link”; enabled once at least one graded task is selected |
+| 13 | `Down through sample students` | the three sample-student headings and any available answers or variant warnings are readable |
 
 ## Walk 7 — Reading area
 
@@ -122,13 +128,14 @@ If the app opens in Sandbox already, skip the mode change.
 |---:|---|---|
 | 1 | `Down` | question progress such as “Question 1 of …” |
 | 2 | `Down` | question text is read before the answer controls |
-| 3 | `Tab into first tree` | tree/treeitem structure; tree label and question context are announced |
+| 3 | `Tab into first tree` | tree/treeitem structure; the tree label and focused node or tip are announced |
 | 4 | `ArrowDown/ArrowRight` | parent/child/sibling movement announces the focused node or tip |
-| 5 | `Enter` | focused node/tip becomes selected; answer state updates |
+| 5 | `Tab` | button “Rotate here” when rotation is available |
 | 6 | `Tab` | button “Show as text”, expanded false |
 | 7 | `Enter` | expanded true; focus moves into the text-description region |
 | 8 | `Down` | nested list reads node contents and each tip once |
-| 9 | `Tab` | button “Check” or “Next” with correct state |
+| 9 | `Tab to the answer choices` | each checkbox has a readable name and checked state; `Space` changes it |
+| 10 | `Tab` | button “Check” or “Next” with correct state |
 
 ## Walk 8 — Assignment start → Finish, practice mode
 
@@ -147,7 +154,7 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | 8 | `Tab into matrix` | gridcell names two taxa and value; arrows move |
 | 9 | `Tab` | button “Finish” |
 | 10 | `Enter` | “Assignment complete”; score such as “Score: 0 of 3” is read |
-| 11 | `Tab` | completion code NP1-… is readable text |
+| 11 | `Down` | completion code NP1-… is readable text |
 | 12 | `Tab` | button “Copy code” |
 
 ## Walk 9 — Assignment start → Finish, test mode
@@ -167,7 +174,7 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | 8 | `Tab into matrix` | gridcell names two taxa and value; arrows move |
 | 9 | `Tab` | button “Finish” |
 | 10 | `Enter` | “Assignment complete”; “Your answers are recorded in the completion code” is read |
-| 11 | `Tab` | completion code NP1-… is readable text |
+| 11 | `Down` | completion code NP1-… is readable text |
 | 12 | `Tab` | button “Copy code” |
 
 ## Walk 10 — Embed mode with ?embed
@@ -245,7 +252,7 @@ Set the window/device emulation to **1024×768** before opening the URL.
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab through tray` | each item has a readable name; “Lessons” announces current page |
-| 3 | `Enter on “More”` | menu “More”; focus moves inside |
+| 3 | `Enter on “More”` | menu “More”; focus moves inside; the medium menu includes “Accessibility report” after “Reading trees” |
 | 4 | `Escape` | menu closes; focus returns to “More” |
 | 5 | `Tab` | button “Dark mode” with pressed state |
 | 6 | `Tab to Mode` | radio group “Mode”; Lesson/Sandbox state accurate |
@@ -280,7 +287,7 @@ Set the window/device emulation to **360×740** before opening the URL.
 | 6 | `Tab to Dark mode row` | radio group “Dark mode”; Off/On accurate |
 | 7 | `Tab to Presenter row` | radio group “Presenter mode”; Off/On accurate |
 | 8 | `Tab 12 more times` | focus stays inside dialog, never in page behind |
-| 9 | `Enter on Lessons then ArrowDown` | dialog retitles “Lessons”; “Back” then lesson picks announce names/current state |
+| 9 | `Enter on Lessons`, then `Tab` | dialog retitles “Lessons”; focus reaches “Back”, then lesson picks announce names/current state |
 | 10 | `Enter on Back` | dialog returns to “Menu” |
 | 11 | `Escape` | dialog closes; focus returns to “Menu” |
 

@@ -175,7 +175,7 @@ describe("MoreMenu — medium variant (v1.5 Task 2)", () => {
     return { ...utils, onOpenReading };
   }
 
-  it("lists only the guides, Labs and Reading trees — never Library, the tour or the footer items", () => {
+  it("lists the guides, Labs, Reading trees and the accessibility report — never Library, the tour or the other footer items", () => {
     const { getByRole } = setupMedium();
     fireEvent.click(getByRole("button", { name: "More" }));
     const labels = Array.from(
@@ -188,6 +188,7 @@ describe("MoreMenu — medium variant (v1.5 Task 2)", () => {
       "Coming from MEGA?",
       "Labs",
       "Reading trees",
+      "Accessibility report",
     ]);
   });
 

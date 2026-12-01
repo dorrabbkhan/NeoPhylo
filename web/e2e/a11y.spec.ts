@@ -783,6 +783,154 @@ for (const theme of ["light", "dark"] as const) {
 
 /* ---- v1.5 Task 13: the published ACR links ---- */
 
+/* ---- v1.5 Task 13 fix round 2: the ACR's responsive home ---- */
+
+const ACR_HREF =
+  "https://github.com/dorrabbkhan/NeoPhylo/blob/main/docs/accessibility/ACR-v1.5.md";
+const WEAK_SUPPORT_FASTA = fileURLToPath(
+  new URL("../public/samples/weak-support.fasta", import.meta.url),
+);
+
+/** Run `fn` in the wide controls column or the below-wide Settings
+ * drawer, closing the drawer afterwards so the measured scene is clean. */
+async function inA11ySettings<T>(
+  page: Page,
+  fn: (scope: import("@playwright/test").Locator) => Promise<T>,
+): Promise<T> {
+  const gear = page.getByRole("button", { name: "Settings" });
+  if (!(await gear.isVisible())) {
+    return await fn(page.locator(".col-controls"));
+  }
+  await gear.click();
+  const dlg = page.getByRole("dialog", { name: "Settings" });
+  await expect(dlg).toBeVisible();
+  try {
+    return await fn(dlg);
+  } finally {
+    await page.keyboard.press("Escape");
+    await expect(dlg).toHaveCount(0);
+  }
+}
+
+/** The weak-support visual scene's state: paste the sample in Sandbox,
+ * step to the end and finish the seeded bootstrap run. */
+async function weakSupportFinal(page: Page): Promise<void> {
+  await page.goto("/");
+  await waitForApp(page);
+  await page.getByRole("radio", { name: "Sandbox" }).click();
+  const fasta = readFileSync(WEAK_SUPPORT_FASTA, "utf8");
+  await inA11ySettings(page, async (scope) => {
+    await scope.locator(".import-panel textarea").fill(fasta);
+    await scope.getByRole("button", { name: "Import", exact: true }).click();
+  });
+  await stepToEnd(page);
+  await inA11ySettings(page, async (scope) => {
+    const run = scope.getByRole("button", { name: /Run bootstrap/ });
+    await expect(run).toBeEnabled();
+    await run.click();
+    const done = scope.getByText(/Run complete: /);
+    const start = scope.getByRole("button", { name: "Start" });
+    const doneWait = done
+      .waitFor({ timeout: 90_000 })
+      .then(() => "done" as const);
+    const startWait = start
+      .waitFor({ timeout: 90_000 })
+      .then(() => "confirm" as const);
+    doneWait.catch(() => {});
+    startWait.catch(() => {});
+    if ((await Promise.race([doneWait, startWait])) === "confirm") {
+      await start.click();
+      await expect(done).toBeVisible({ timeout: 90_000 });
+    }
+  });
+  await expect(
+    page.locator('.tree-canvas [data-weak="true"]').first(),
+  ).toBeVisible();
+}
+
+test("the weak-support final step keeps a one-row footer clear of the matrix at 1024×768", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await weakSupportFinal(page);
+
+  const at1024 = await page.evaluate(() => {
+    const footer = document.querySelector(".app-footer");
+    const stepper = document.querySelector(".stepper");
+    const control = document.querySelector(".stepper button");
+    const cells = Array.from(
+      document.querySelectorAll<SVGElement>('[role="gridcell"][data-i]'),
+    );
+    const lastI = Math.max(...cells.map((el) => Number(el.dataset.i)));
+    const lastRowBottom = Math.max(
+      ...cells
+        .filter((el) => Number(el.dataset.i) === lastI)
+        .map((el) => el.getBoundingClientRect().bottom),
+    );
+    return {
+      footerHeight: footer?.getBoundingClientRect().height ?? 0,
+      footerTop: footer?.getBoundingClientRect().top ?? 0,
+      stepperHeight: stepper?.getBoundingClientRect().height ?? 0,
+      controlHeight: control?.getBoundingClientRect().height ?? 0,
+      lastRowBottom,
+    };
+  });
+  expect(
+    at1024.stepperHeight,
+    `the stepper stays on one control row at 1024 (${at1024.stepperHeight}px vs control ${at1024.controlHeight}px)`,
+  ).toBeLessThanOrEqual(at1024.controlHeight * 1.25);
+  expect(
+    at1024.lastRowBottom,
+    `the matrix's last row bottom (${at1024.lastRowBottom}) stays above the footer top (${at1024.footerTop})`,
+  ).toBeLessThanOrEqual(at1024.footerTop + 0.5);
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expect(page.locator(".app-footer")).toBeVisible();
+  const footer1920 = await page.locator(".app-footer").boundingBox();
+  expect(footer1920, "the 1920 footer has a box").not.toBeNull();
+  expect(
+    at1024.footerHeight,
+    `the 1024 footer height (${at1024.footerHeight}) equals the one-row 1920 height (${footer1920!.height})`,
+  ).toBeLessThanOrEqual(footer1920!.height + 1);
+});
+
+test("the accessibility report is reachable at 1920, 1280, 1024, 768 and 360 px", async ({
+  page,
+}) => {
+  for (const width of [1920, 1280, 1024, 768, 360] as const) {
+    await page.setViewportSize({ width, height: width === 360 ? 740 : 800 });
+    await page.goto("/?lesson=nj-basics");
+    await waitForApp(page);
+    if (width >= 1280) {
+      const link = page
+        .locator(".app-footer")
+        .getByRole("link", { name: "Accessibility report" });
+      await expect(link, `footer ACR link at ${width}px`).toBeVisible();
+      await expect(link).toHaveAttribute("href", ACR_HREF);
+    } else if (width >= 768) {
+      await expect(
+        page
+          .locator(".app-footer")
+          .getByRole("link", { name: "Accessibility report" }),
+        `no footer ACR link below 1280 (${width}px)`,
+      ).toHaveCount(0);
+      await page.getByRole("button", { name: "More" }).click();
+      const item = page.getByRole("menuitem", { name: "Accessibility report" });
+      await expect(item, `More-menu ACR item at ${width}px`).toBeVisible();
+      await expect(item).toHaveAttribute("href", ACR_HREF);
+      await page.keyboard.press("Escape");
+    } else {
+      await page.getByRole("button", { name: "Menu", exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: "Menu" });
+      const item = sheet.getByRole("link", { name: "Accessibility report" });
+      await expect(item, "phone-sheet ACR tile at 360px").toBeVisible();
+      await expect(item).toHaveAttribute("href", ACR_HREF);
+      await page.keyboard.press("Escape");
+    }
+  }
+});
+
 test("the footer links to the accessibility report and every footer link is touch-sized", async ({
   browser,
 }) => {
@@ -852,6 +1000,40 @@ test("the instructor guide links to the draft accessibility report", async ({
     "href",
     "https://github.com/dorrabbkhan/NeoPhylo/blob/main/docs/accessibility/ACR-v1.5.md",
   );
+});
+
+
+test("the guide accessibility-report link is touch-sized under a coarse pointer", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL: "http://localhost:4173",
+    viewport: { width: 768, height: 1024 },
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  await page.goto("/?guide");
+  await expect(
+    page.getByRole("heading", { name: "Instructor guide", level: 1 }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    "the emulation presents a coarse pointer",
+  ).toBe(true);
+  const link = page.locator(".guide-accessibility a");
+  await expect(link).toBeVisible();
+  const box = await link.boundingBox();
+  expect(box, "the guide ACR link has a box").not.toBeNull();
+  expect(
+    box!.width,
+    `guide ACR link width ${box!.width}×${box!.height}`,
+  ).toBeGreaterThanOrEqual(39.95);
+  expect(
+    box!.height,
+    `guide ACR link height ${box!.width}×${box!.height}`,
+  ).toBeGreaterThanOrEqual(39.95);
+  await context.close();
 });
 
 /* ---- v1.5 Task 13: automated keyboard-only pass ----

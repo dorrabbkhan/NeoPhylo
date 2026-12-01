@@ -10837,6 +10837,7 @@ were regenerated in the pinned image — no other baseline changed.
   numbers guard gains a narrow allowance for the owner-required software
   version string "Moodle 4.5" (a version fact, not lesson data).
   `docs/decisions.md` itself is the required deviation record.
+
 - **Wording pinned to shipped behaviour:** the guide describes the Grade
   page's coarse `checksum` flag as covering submissions that cannot be
   decoded or graded as valid codes (the web pipeline uses that one flag
@@ -10858,14 +10859,22 @@ were regenerated in the pinned image — no other baseline changed.
   fix and its unit pin), `web/src/views/Header.tsx` (the breakpoint inventory
   comment), `web/src/views/MoreMenu.tsx`,
   `web/src/views/MoreMenu.test.tsx`, `web/src/views/nav/PhoneMenuSheet.tsx` and
-  `web/src/views/nav/PhoneMenuSheet.test.tsx` (the footer links' existing
-  narrow-width homes, so the accessibility report does not disappear below
-  1024 px, and their unit inventory pins), `web/e2e/header-nav.spec.ts` and
+  `web/src/views/nav/PhoneMenuSheet.test.tsx` (navigation-scope additions that
+  keep the accessibility report reachable below the wide footer width — not
+  fixes for axe violations — and their unit inventory pins),
+  `web/e2e/header-nav.spec.ts` and
   `web/e2e/sheets.spec.ts` (the same inventory's e2e pins), and
   `web/src/index.css` (the footer links' coarse-pointer
   minimum size). `web/src/views/App.tsx`, `web/src/views/guide/GuidePage.tsx`
   and `web/src/views/guide/guide.css` are the task-named site-footer and guide changes.
   `docs/decisions.md` itself is the required deviation record.
+- **Deviation (fix round 2):** the task note says to link the ACR from the
+  footer. At 1024–1279 px that extra footer link wrapped the stepper onto a
+  second row and covered content, so the footer link is wide-only (≥1280 px);
+  the same destination rides in the medium More menu at 1024–1279 px. The
+  narrow More menu and phone sheet entries already cover smaller widths. This
+  is the conductor-approved navigation-scope placement, keeping the report
+  reachable at every width while preserving the footer height main had.
 - **Screen-reader scope:** the owner's manual session has not run yet. The
   committed script, audit log and DRAFT ACR deliberately record it as pending;
   no screen-reader findings are invented. Step 3 fixes follow in a later round

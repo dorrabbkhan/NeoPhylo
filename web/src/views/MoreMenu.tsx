@@ -197,10 +197,11 @@ export interface MoreMenuProps {
    * item it follows. */
   onOpenReading?: () => void;
   /** "narrow" is the < 1024 menu: all ten secondary items. "medium"
-   * (v1.5 Task 2, spec §16.2 overflow — conductor's call) carries only
-   * the tray destinations that left the 1024–1279 tray: the two
-   * guides, Labs and Reading trees; Library keeps its direct tray
-   * pick, the tour and the footer items keep their old homes. */
+   * (v1.5 Task 2, spec §16.2 overflow — conductor's call) carries the
+   * tray destinations that left the 1024–1279 tray plus the
+   * accessibility report, whose footer home is wide-only so the
+   * stepper keeps one row; Library keeps its direct tray pick, the
+   * tour and the other footer items keep their old homes. */
   variant?: "narrow" | "medium";
 }
 
@@ -229,6 +230,17 @@ export function MoreMenu({
     // the same action so the unsaved-work question runs identically.
     ...(onOpenReading !== undefined
       ? [{ label: "Reading trees", action: onOpenReading }]
+      : []),
+    // v1.5 Task 13 fix round 2: the report's footer home is ≥1280-only
+    // so the 1024–1279 stepper keeps one row. The medium menu carries
+    // it there; narrow appends it with the rest of the footer items.
+    ...(variant === "medium"
+      ? [
+          {
+            label: "Accessibility report",
+            href: `${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`,
+          },
+        ]
       : []),
   ];
   if (variant === "narrow") {

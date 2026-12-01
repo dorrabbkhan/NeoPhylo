@@ -1499,7 +1499,7 @@ export function App({
           Licenses
         </a>
         <a
-          className="repo-link"
+          className="repo-link acr-footer-link"
           href={`${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`}
         >
           Accessibility report

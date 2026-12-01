@@ -682,6 +682,16 @@ p {
   }
 }
 
+/* The accessibility report's footer home is wide-only: at 1024–1279
+ * the same link rides in the medium More menu so the stepper keeps the
+ * single row it had before the link existed; below 1024 every footer
+ * link is already in the narrow More menu/phone sheet. */
+@media (width < 1280px) {
+  .app-footer .acr-footer-link {
+    display: none;
+  }
+}
+
 /* The stepper bar is pinned to the bottom (spec §6.2): it is the .app
  * grid's last row, so it never scrolls away. Safe-area insets keep the
  * controls off rounded corners and home indicators on touch devices,
