@@ -10834,11 +10834,9 @@ were regenerated in the pinned image — no other baseline changed.
   — the test pins the number of rendered guide sections, so the new
   assignment/grading/privacy sections require its expected count to move
   from 8 to 14 — and `web/src/lessons/content.test.ts`, whose no-data-
-  numbers guard gains narrow allowances for the owner-required software
-  version string "Moodle 4.5" (a version fact, not lesson data) and the
-  Grade page's shipped scoring-rule label "Weighted: first 100%, final 50%"
-  (required verbatim by fix round 1, not lesson data). `docs/decisions.md`
-  itself is the required deviation record.
+  numbers guard gains a narrow allowance for the owner-required software
+  version string "Moodle 4.5" (a version fact, not lesson data).
+  `docs/decisions.md` itself is the required deviation record.
 - **Wording pinned to shipped behaviour:** the guide describes the Grade
   page's coarse `checksum` flag as covering submissions that cannot be
   decoded or graded as valid codes (the web pipeline uses that one flag
