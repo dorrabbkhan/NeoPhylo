@@ -1327,6 +1327,7 @@ export function App({
                 textScale={textScale}
                 splitTaxa={splitTaxa}
                 splitRooted
+                printFit
                 onHoverLeaf={onHoverLeaf}
                 onPickLeaf={picks.leaf}
               />
@@ -1358,6 +1359,7 @@ export function App({
                       textScale={textScale}
                       splitTaxa={splitTaxa}
                       splitRooted={!isNj}
+                      printFit
                       onPanelSize={setExportPanelW}
                       onHoverLeaf={onHoverLeaf}
                       onPickLeaf={picks.leaf}

@@ -22,8 +22,8 @@ each dataset file:
      (exact three-way HBA tie, docs/checkpoints/v1.4b-release.md §2);
   4. with --boot, the 1,000-replicate NJ bootstrap runs in
      fixtures/mega/library/boot1000/ recover the same split set and every
-     support within 5 percentage points (owner ruling on #126, option A).
-     This takes several minutes.
+     support within its per-split binomial bound for two independent
+     1,000-replicate runs (v1.5 Task 11). This takes several minutes.
 
 For each matrix_<name>.meg file (v1.4c):
 
@@ -42,6 +42,7 @@ Exit status: 0 all pass, 1 any failure, 2 setup problem.
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
@@ -62,6 +63,13 @@ MODEL_ID = {"p": "p", "JC69": "jc69", "K80": "k2p", "Poisson": "poisson",
 DNA_OK = set("ACGT")
 AA_OK = set("ARNDCQEGHILKMFPSTWYV")
 EXPECTED_16S_SITES = {"pairwise": 1628, "complete": 1199, "partial95": 1294}
+
+# Two-sided 0.1% normal quantile for the bootstrap-support bound; the
+# owner approves or changes this number before merge (v1.5 Task 11).
+Z_BOOT = 3.29
+# The fixtures print support to 0.1 pp, so the bound never goes below
+# the printed quantum: 100 vs 99.9 is not a real disagreement.
+BOOT_BOUND_FLOOR_PP = 0.1
 
 results = []  # (status, check, detail)
 
@@ -255,6 +263,24 @@ def canon_support(nwk_text, first_label):
     return out
 
 
+def binomial_bound(p, n=1000, z=Z_BOOT):
+    """Per-split half-width in percentage points for the difference of two
+    independent n-replicate support estimates whose pooled proportion is p."""
+    return max(
+        BOOT_BOUND_FLOOR_PP,
+        100.0 * z * math.sqrt(2.0 * p * (1.0 - p) / n),
+    )
+
+
+def compare_support(a, b, n=1000, z=Z_BOOT):
+    """Compare two percent supports from independent n-replicate runs.
+    Returns (within_bound, gap_pp, bound_pp, pooled_proportion)."""
+    p_hat = (a + b) / 200.0
+    bound = binomial_bound(p_hat, n, z)
+    gap = abs(a - b)
+    return gap <= bound + 1e-12, gap, bound, p_hat
+
+
 # ------------------------------------------------------------ checks
 def check_dataset(ds, alphabet, meg_path, tmp, boot):
     fx = json.load(open(os.path.join(LIB_FIX, f"{ds}.json")))
@@ -368,9 +394,15 @@ def check_dataset(ds, alphabet, meg_path, tmp, boot):
         if set(got) != set(want):
             record("FAIL", f"{ds} boot1000 {key}", "split set differs")
             continue
-        worst = max(abs(got[k] - want[k]) for k in want)
-        record("PASS" if worst <= 5 else "FAIL", f"{ds} boot1000 {key}",
-               f"{len(want)} splits, largest support gap {worst:.1f} pp (≤ 5)")
+        comparisons = [compare_support(got[k], want[k]) for k in want]
+        worst = max(comparisons, key=lambda c: c[1])
+        over = sum(1 for c in comparisons if not c[0])
+        detail = (f"{len(want)} splits, largest gap {worst[1]:.1f} pp "
+                  f"at p̂ {worst[3]:.2f}, bound {worst[2]:.1f} pp")
+        if over:
+            detail += f"; {over} split(s) over their bound"
+        record("PASS" if over == 0 else "FAIL", f"{ds} boot1000 {key}",
+               detail)
 
 
 def cell_equal(a, b):

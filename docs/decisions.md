@@ -10780,3 +10780,50 @@ were regenerated in the pinned image — no other baseline changed.
 - **Adapters unchanged:** the real Moodle 4.5 responses and gradebook exports are detected and graded by
   the existing adapters; the captured-file tests pass without any change to `web/src/grade/adapters.ts`.
 - **Canvas:** the owner asked for Canvas after #194 merged; the conductor brought up open-source Canvas (Docker dev setup) and captured Classic Quiz Student Analysis and gradebook exports (PR #195). Canvas New Quizzes is a separate Instructure service that is not part of open-source Canvas, so the `canvas-new` adapter stays checked against the documented format only; the Task 12 guide asks pilots for a real New Quizzes export.
+
+## v1.5 Task 11 — Lab print fit and checkpoint binomial bound
+
+- **Binomial bound (spec §9.3):** for one split with supports `a` and `b`
+  in percent from two independent 1,000-replicate runs, the pooled
+  proportion is `p̂ = (a + b) / 200` and the passing half-width is
+  `max(0.1, 100 · z · sqrt(2 · p̂ · (1 − p̂) / 1000))` percentage points.
+  `z = Z_BOOT = 3.29` (two-sided 0.1%) is proposed in the PR and the
+  owner approves or changes that number before merge. The 0.1 pp floor is
+  the fixtures' printed support quantum. `mega_verify.py --boot` applies
+  the bound per split; the split-set mismatch rule is unchanged, and no
+  other parity script's 5 pp rule was touched.
+- **Lab print path (spec §9.2):** the `?lab=` handout route itself embeds
+  no `TreeView`; the lab tree print path is the app session opened by
+  "Load this lab". `printFit` is therefore wired on the two `TreeView`s in
+  `web/src/views/App.tsx` (reference and inferred/consensus). This is
+  print-only — screen layout and props are unchanged — and `TreeView`'s
+  print-fit logic itself is unchanged.
+- **Print measurement:** Chromium print-media emulation does not relayout
+  the page at the A4 printable width. The e2e test therefore measures the
+  svg's real screen scale and multiplies it by the scale the print
+  stylesheet would apply at the 680 px printable width,
+  `min(1, 680 / svg-width)`; after the refit the width attribute itself is
+  asserted inside that printable width. Sizes are compared at centi-pixel
+  precision because the svg's fractional device-pixel geometry otherwise
+  reports 12 px as about 11.9998 px.
+- **Print pagination (fix round 1):** in print media the app shell's
+  viewport-height chain is unset and the center/grid scroll containers flow
+  at natural height, so a tall tree paginates instead of being clipped.
+  The interactive lesson footer (stepper and footer links) is hidden in
+  print rather than re-flowed after the tree; it has no paper use, and the
+  choice keeps it from overlaying the tree. Screen CSS is unchanged.
+- **Blank trailing print pages (fix round 2):** the element extending the
+  printed document was the wide-only `.col-controls` aside. Native A4 print
+  layout matches the narrow-width grid template, which has no `controls`
+  grid area, while the live React breakpoint at the 2560 px screen viewport
+  still renders that aside. The unmatched named-area item's implicit grid
+  placement fragmented into three blank trailing pages even though no
+  controls text appeared in the PDF. The controls column is interactive
+  screen chrome; it did not print before round 1 and did not appear on
+  round-1 pages 1–2, so print CSS now hides it like the footer. Screen CSS
+  is unchanged.
+- **Files outside the Files block:** `web/src/views/App.tsx` (the actual
+  lab tree print path above), `web/e2e/lab-print.spec.ts` (the
+  conductor-required Chromium print-emulation test), `web/src/index.css`
+  (the print-only shell pagination fix), and `docs/decisions.md` (this
+  required record). No files under `fixtures/` or `crates/` changed.
