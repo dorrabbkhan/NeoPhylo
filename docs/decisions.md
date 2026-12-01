@@ -10827,3 +10827,22 @@ were regenerated in the pinned image — no other baseline changed.
   conductor-required Chromium print-emulation test), `web/src/index.css`
   (the print-only shell pagination fix), and `docs/decisions.md` (this
   required record). No files under `fixtures/` or `crates/` changed.
+
+## v1.5 Task 12 — Instructor guide and changelog
+
+- **Files outside the Files block:** `web/src/views/guide/GuidePage.test.tsx`
+  — the test pins the number of rendered guide sections, so the new
+  assignment/grading/privacy sections require its expected count to move
+  from 8 to 14 — and `web/src/lessons/content.test.ts`, whose no-data-
+  numbers guard gains a narrow allowance for the owner-required software
+  version string "Moodle 4.5" (a version fact, not lesson data).
+  `docs/decisions.md` itself is the required deviation record.
+- **Wording pinned to shipped behaviour:** the guide describes the Grade
+  page's coarse `checksum` flag as covering submissions that cannot be
+  decoded or graded as valid codes (the web pipeline uses that one flag
+  for every undecodable/ungradeable candidate, not only CRC failures),
+  and limits the byte-for-byte gradebook claim to the UTF-8 Canvas and
+  Moodle exports covered by the captured-file tests. The preload note
+  says to reload after the first visit because the service worker does
+  not control the first load; opening the exact assignment link is a
+  rehearsal step, not an extra cache requirement.

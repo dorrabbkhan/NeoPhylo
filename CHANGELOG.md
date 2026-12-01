@@ -7,7 +7,20 @@ and this project uses milestone tags (`v1.4.3` = milestone v1.4d).
 
 ## [Unreleased]
 
-- Navigation redesign; assignments and grading (in progress)
+### Added
+
+- Assignments built from lessons, labs, tree-reading sets or editor exercises, with deterministic per-student variants keyed by the ID the student types and a choice of practice or test mode.
+- Completion codes that carry the student's graded answers back to the LMS; the engine reads first/final answers, submission counts and the Finish time when grading.
+- An offline Grade page at `?grade` for class response CSVs: LMS format detection and manual column mapping, scoring rules, per-student flags, per-task statistics, results export and Canvas/Moodle gradebook filling.
+- Embed mode for assignment links inside an LMS frame, including a blocked-storage path that still lets the student finish and copy the code.
+- LMS-ready "Copy assignment text" on library cards.
+- Editor autosave for exercise, matrix, tree-reading and assignment drafts.
+- An accessibility conformance report for this release is still to come; the audit and VPAT/ACR are part of v1.5 but are not yet published.
+
+### Changed
+
+- The header is redesigned as an icon tray with a lesson/sandbox mode pill and a phone menu sheet, alongside a polish pass over buttons, menus, dialogs and controls.
+- Lab trees now use the printable-width fit when printing, so wide lab figures stay legible on paper.
 
 ## [1.4.3] - 2026-11-23 — v1.4d, tree reading
 
