@@ -111,9 +111,10 @@ describe("lesson content: no data numbers in new text (§8.2)", () => {
 // the plan headings' own "50-minute" and "3-hour" — every item's
 // minutes is computed by the page at render time, never typed —
 // plus (v1.4d Task 14) the §8.4 citations' years, which are part of
-// the required citation strings, and the coverage manifest's
+// the required citation strings, the coverage manifest's
 // deferred-milestone versions (v2.0/v2.6/v2.7/v2.x) the known-gaps
-// list must name.
+// list must name, and the Grade page's shipped weighted-rule label
+// (v1.5 Task 12 fix round 1).
 describe("guide content: no data numbers (§8.2, v1.4c Task 13)", () => {
   const GUIDE_ALLOWED_PATTERNS = [
     /50-minute/g,
@@ -123,6 +124,7 @@ describe("guide content: no data numbers (§8.2, v1.4c Task 13)", () => {
     /Furrow & Hsu 2019/g,
     /v2\.[0-9x]+/g,
     /Moodle 4\.5/g,
+    /Weighted: first 100%, final 50%/g,
   ];
   const WITHOUT_LINKS = /\[[^\]]*\]\([^)]*\)/g;
 

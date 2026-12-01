@@ -60,11 +60,11 @@ In the [editor](?editor), set **Exercise data** to **Start from a matrix** — t
 
 An assignment wraps a lesson, lab, tree-reading set or editor exercise in a link that asks the student for an ID, marks chosen tasks as graded and finishes in a completion code. The variant, the answer checking and the code are all computed in the browser; there is no account and no server-side gradebook.
 
-1. Open the [editor](?editor) and choose **Assignment**, or open the [library](?library) and choose **Make an assignment** on a lesson, lab or reading card.
-2. Pick the content, title and instructions. Choose the ID prompt that matches the column your LMS export will carry — the presets cover Canvas, Moodle and forms, or write your own label.
-3. Choose **Practice** or **Test**. Practice lets the student check and retry before committing an answer and shows the score at Finish; test shows no right/wrong marks while the student works, and Finish says the answers are recorded. In both modes, moving past a stepper task locks that answer.
-4. Decide whether each student gets their own variation, then tick the gradable prompts or add numeric tasks by step, quantity and role. The preview's three sample students show the data and the engine's answers as those students would receive them, including any premise fallback the builder warns about.
-5. Copy the assignment link or save the `.neophylo-assignment.json` file. The builder refuses an assignment with no graded task, too many graded tasks, or a worst-case completion code over its length limit.
+- Open the [editor](?editor) and choose **Assignment**, or open the [library](?library) and choose **Make an assignment** on a lesson, lab or reading card.
+- Pick the content, title and instructions. Choose the ID prompt that matches the column your LMS export will carry — the presets cover Canvas, Moodle and forms, or write your own label.
+- Choose **Practice** or **Test**. Practice lets the student check and retry before committing an answer and shows the score at Finish; test shows no right/wrong marks while the student works, and Finish says the answers are recorded. In both modes, moving past a stepper task locks that answer.
+- Decide whether each student gets their own variation, then tick the gradable prompts or add numeric tasks by step, quantity and role. The preview's three sample-student cards each show a short description of that student's data and the engine's answer to every graded task; when the premises force a fallback, that sample is marked as having fallen back to the base.
+- Copy the assignment link or save the `.neophylo-assignment.json` file. The builder refuses an assignment with no graded task, too many graded tasks, or a worst-case completion code over its length limit.
 
 The typed ID is trimmed and lowercased before the variant is chosen, so ` Ana.Lopez@Uni.edu ` and `ana.lopez@uni.edu` are the same student; an empty ID is refused. Tell students exactly which ID to type. Its capitalization and surrounding spaces need not match the LMS export, but it must identify the same student as the ID column you later choose there.
 
@@ -78,7 +78,7 @@ Open `?grade`, paste the assignment link and choose **Load assignment** — or d
 
 The response formats the page recognises are Canvas quiz Student Analysis CSVs for Classic and New Quizzes, Moodle quiz responses CSVs, Google Forms CSVs, Microsoft Forms responses saved as CSV, and any other CSV through manual column mapping. The CSV reader accepts a byte-order mark, comma, semicolon or tab delimiters, quoted line breaks and ragged rows. It finds completion codes in any cell, including a paste surrounded by prose or broken across lines; a row with no code stays in the results as missing, and an unreadable code is flagged rather than dropped.
 
-The scoring rule is chosen after the fact: **First attempt**, **Final attempt**, or the weighted first/final choice. A code records each task's first answer, the final answer when it differs, the number of submissions and the Finish time. When one student submits several valid codes, the code with the latest Finish time counts and the rest are listed under **Other codes**; equal Finish times are flagged `tie` and resolved deterministically.
+The scoring rule is chosen after the fact: **First attempt**, **Final attempt**, or **Weighted: first 100%, final 50%** — under the weighted rule a task right on the first attempt earns full points, and one right only on the final attempt earns half. A code records each task's first answer, the final answer when it differs, the number of submissions and the Finish time. When one student submits several valid codes, the code with the latest Finish time counts and the rest are listed under **Other codes**; equal Finish times are flagged `tie` and resolved deterministically.
 
 Results show every student's score, per-task first/final verdicts and flags:
 
