@@ -10,12 +10,14 @@
 //   in playwright.config.ts) registers the PWA service worker; after
 //   one load the lesson still works with the network cut.
 
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { test, expect } from "@playwright/test";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 
+import { assignmentLink } from "./assess";
 import {
   minQCell,
   readStep,
@@ -533,4 +535,544 @@ test("axe: the reading area has no serious violations", async ({
     page.getByRole("status", { name: "Verdict" }),
   ).toBeVisible();
   await expectNoSeriousViolations(page, "the practice feedback state");
+});
+
+/* ---- v1.5 Task 13: the remaining routes in both themes ---- */
+
+type A11yTheme = "light" | "dark";
+
+async function prepareTheme(
+  page: Page,
+  context: BrowserContext,
+  theme: A11yTheme,
+): Promise<void> {
+  await context.addInitScript((t) => {
+    try {
+      window.localStorage.setItem("neophylo.theme", t);
+    } catch {
+      // storage can be blocked; the app tolerates it
+    }
+  }, theme);
+  await page.emulateMedia({ colorScheme: theme });
+}
+
+const A11Y_NJ_BASICS = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL("../../exercises/nj-basics.json", import.meta.url)),
+    "utf8",
+  ),
+) as unknown;
+
+function a11yAssignment(mode: "practice" | "test"): unknown {
+  return {
+    schema_version: 1,
+    kind: "assignment",
+    id: `a11y-flow-${mode}`,
+    title: `A11y ${mode} assignment`,
+    instructions: "Work through the lesson and finish the assignment.",
+    content: { exercise: A11Y_NJ_BASICS },
+    id_prompt: { label: "university email", rule: "trim_lower" },
+    mode,
+    variation: true,
+    tasks: [
+      { task: { kind: "predict_pair", step: 1 }, points: 1 },
+      {
+        task: {
+          kind: "numeric",
+          step: 2,
+          quantity: "q_value",
+          role: "chosen",
+        },
+        points: 2,
+      },
+    ],
+  };
+}
+
+async function startA11yAssignment(
+  page: Page,
+  mode: "practice" | "test",
+  embed = false,
+): Promise<void> {
+  const link = assignmentLink(a11yAssignment(mode));
+  await page.goto(embed ? link.replace("/#a=", "/?embed#a=") : link);
+  await page.getByLabel(/university email/i).fill("a11y-student@example.edu");
+  await page.getByRole("button", { name: "Start" }).click();
+  await waitForApp(page);
+}
+
+for (const theme of ["light", "dark"] as const) {
+  test(`axe: sandbox, Lessons/More menus and the phone sheet have no serious violations (${theme})`, async ({
+    page,
+    context,
+  }) => {
+    await prepareTheme(page, context, theme);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await waitForApp(page);
+    await page.getByRole("radio", { name: "Sandbox" }).click();
+    await expect(
+      page.getByRole("radio", { name: "Sandbox" }),
+    ).toBeChecked();
+    await expectNoSeriousViolations(page, `sandbox (${theme})`);
+
+    await page.getByRole("button", { name: "Lessons" }).click();
+    await expect(
+      page.getByRole("menu", { name: "Lessons" }),
+    ).toBeVisible();
+    await expectNoSeriousViolations(
+      page,
+      `Lessons menu open (${theme})`,
+    );
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("menu", { name: "More" })).toBeVisible();
+    await expectNoSeriousViolations(page, `More menu open (${theme})`);
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    await expectNoSeriousViolations(page, `phone sheet open (${theme})`);
+  });
+
+  test(`axe: the editor's assignment builder has no serious violations (${theme})`, async ({
+    page,
+    context,
+  }) => {
+    await prepareTheme(page, context, theme);
+    await page.goto("/?editor&assign=nj-basics");
+    await expect(
+      page.getByRole("radio", { name: "Assignment" }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Predict the pair joined at step 1",
+      }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expectNoSeriousViolations(
+      page,
+      `editor assignment builder (${theme})`,
+    );
+  });
+
+  test(`axe: assignment start, graded task and Finish screens have no serious violations (${theme})`, async ({
+    page,
+    context,
+  }) => {
+    await prepareTheme(page, context, theme);
+
+    await page.goto(assignmentLink(a11yAssignment("practice")));
+    const emailInput = page.getByLabel(/university email/i);
+    await expect(emailInput).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(emailInput).toHaveAttribute("autocomplete", "email");
+    await expectNoSeriousViolations(
+      page,
+      `assignment start practice (${theme})`,
+    );
+    await startA11yAssignment(page, "practice");
+    await expect(page.locator(".assess-gate")).toBeVisible();
+    await expectNoSeriousViolations(
+      page,
+      `practice graded task (${theme})`,
+    );
+    await page.getByRole("button", { name: "Finish" }).click();
+    await expect(page.locator(".assess-code")).toContainText("NP1-");
+    await expectNoSeriousViolations(
+      page,
+      `practice Finish screen with a code (${theme})`,
+    );
+
+    await page.goto("about:blank");
+    await page.goto(assignmentLink(a11yAssignment("test")));
+    await expect(page.getByLabel(/university email/i)).toBeVisible({
+      timeout: 30_000,
+    });
+    await expectNoSeriousViolations(
+      page,
+      `assignment start test (${theme})`,
+    );
+    await startA11yAssignment(page, "test");
+    await expect(page.locator(".assess-gate")).toBeVisible();
+    await expectNoSeriousViolations(page, `test graded task (${theme})`);
+    await page.getByRole("button", { name: "Finish" }).click();
+    await expect(page.locator(".assess-code")).toContainText("NP1-");
+    await expectNoSeriousViolations(
+      page,
+      `test Finish screen with a code (${theme})`,
+    );
+  });
+
+  test(`axe: embed mode has no serious violations (${theme})`, async ({
+    page,
+    context,
+  }) => {
+    await prepareTheme(page, context, theme);
+    const link = assignmentLink(a11yAssignment("practice")).replace(
+      "/#a=",
+      "/?embed#a=",
+    );
+    await page.goto(link);
+    await expect(page.getByLabel(/university email/i)).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(
+      page.getByRole("link", { name: "Open in a new tab" }),
+    ).toBeVisible();
+    await expectNoSeriousViolations(page, `embed start (${theme})`);
+
+    await page.getByLabel(/university email/i).fill("a11y-student@example.edu");
+    await page.getByRole("button", { name: "Start" }).click();
+    await waitForApp(page);
+    await expect(page.locator(".assess-gate")).toBeVisible();
+    await expectNoSeriousViolations(page, `embed working view (${theme})`);
+  });
+
+  test(`axe: the Grade page empty and with results has no serious violations (${theme})`, async ({
+    page,
+    context,
+  }) => {
+    await prepareTheme(page, context, theme);
+    const captured = (name: string) =>
+      fileURLToPath(
+        new URL(`../src/grade/__fixtures__/captured/${name}`, import.meta.url),
+      );
+    await page.goto("/?grade");
+    await expect(page.getByRole("heading", { name: "Grade" })).toBeVisible();
+    await expectNoSeriousViolations(page, `Grade page empty (${theme})`);
+
+    await page.getByLabel("Choose assignment and CSV files").setInputFiles([
+      captured("bio101-nj-hw1.neophylo-assignment.json"),
+      captured("moodle-responses.csv"),
+    ]);
+    await expect(page.getByText(/Assignment: Homework: NJ by hand/)).toBeVisible();
+    await expect(page.getByText(/Response file: moodle-responses\.csv/)).toBeVisible();
+    await expectNoSeriousViolations(
+      page,
+      `Grade page with a CSV loaded (${theme})`,
+    );
+    await page.getByRole("button", { name: "Grade responses" }).click();
+    await expect(
+      page.getByRole("table", { name: "Grading results" }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Grading complete: 3 students/)).toBeVisible();
+    await expectNoSeriousViolations(
+      page,
+      `Grade page with results shown (${theme})`,
+    );
+  });
+}
+
+/* ---- v1.5 Task 13: the published ACR links ---- */
+
+test("the footer links to the accessibility report and every footer link is touch-sized", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    baseURL: "http://localhost:4173",
+    viewport: { width: 1280, height: 800 },
+    hasTouch: true,
+    serviceWorkers: "block",
+  });
+  await context.addInitScript(() => {
+    try {
+      window.localStorage.setItem("neophylo.tourSeen", "1");
+    } catch {
+      // storage can be blocked; the app tolerates it
+    }
+  });
+  const page = await context.newPage();
+  await page.goto("/?lesson=nj-basics");
+  await waitForApp(page);
+  expect(
+    await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    "the emulation presents a coarse pointer",
+  ).toBe(true);
+
+  const acr = page.getByRole("link", { name: "Accessibility report" });
+  await expect(acr).toBeVisible();
+  await expect(acr).toHaveAttribute(
+    "href",
+    "https://github.com/dorrabbkhan/NeoPhylo/blob/main/docs/accessibility/ACR-v1.5.md",
+  );
+
+  const links = page.locator(".app-footer .repo-link");
+  const count = await links.count();
+  expect(count, "the footer has Source, Licenses and Accessibility links").toBeGreaterThanOrEqual(3);
+  for (let i = 0; i < count; i += 1) {
+    const link = links.nth(i);
+    if (!(await link.isVisible())) continue;
+    const box = await link.boundingBox();
+    expect(box, `footer link ${i} has a box`).not.toBeNull();
+    expect(
+      box!.width,
+      `footer link ${i} is at least 40 px wide (${box!.width}×${box!.height})`,
+    ).toBeGreaterThanOrEqual(39.95);
+    expect(
+      box!.height,
+      `footer link ${i} is at least 40 px tall (${box!.width}×${box!.height})`,
+    ).toBeGreaterThanOrEqual(39.95);
+  }
+  await context.close();
+});
+
+test("the instructor guide links to the draft accessibility report", async ({
+  page,
+}) => {
+  await page.goto("/?guide");
+  await expect(
+    page.getByRole("heading", { name: "Instructor guide", level: 1 }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/draft accessibility conformance report/i),
+  ).toBeVisible();
+  const link = page.getByRole("link", {
+    name: /Accessibility Conformance Report/i,
+  });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute(
+    "href",
+    "https://github.com/dorrabbkhan/NeoPhylo/blob/main/docs/accessibility/ACR-v1.5.md",
+  );
+});
+
+/* ---- v1.5 Task 13: automated keyboard-only pass ----
+ * Tab reaches every visible tab stop in the scanned state; a repeated
+ * stop before the full ring is a trap. Focus visibility is pinned by
+ * comparing the focused control (or the visible label of a visually
+ * hidden file input) with its own pre-focus computed style. */
+
+const KB_FOCUS_PROPS = [
+  "outlineColor",
+  "outlineStyle",
+  "outlineWidth",
+  "outlineOffset",
+  "backgroundColor",
+  "borderColor",
+  "boxShadow",
+  "color",
+  "textDecorationLine",
+] as const;
+
+async function prepareKeyboardScan(
+  page: Page,
+): Promise<{ count: number; labels: string[] }> {
+  return page.evaluate((props) => {
+    type Store = Record<string, { own: string; partner: string }>;
+    const w = window as unknown as { __kbBase?: Store };
+    const sig = (el: Element | null): string => {
+      if (el === null) return "";
+      const s = getComputedStyle(el);
+      return props.map((p) => String(s[p as keyof CSSStyleDeclaration] ?? "")).join("¦");
+    };
+    const selector = [
+      "a[href]",
+      "button",
+      "input:not([type='hidden'])",
+      "select",
+      "textarea",
+      "summary",
+      "[tabindex]",
+    ].join(",");
+    const naturally = (el: Element): boolean =>
+      (el instanceof HTMLAnchorElement && el.hasAttribute("href")) ||
+      el instanceof HTMLButtonElement ||
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLSelectElement ||
+      el instanceof HTMLTextAreaElement ||
+      el.tagName === "SUMMARY";
+    const candidates = Array.from(document.querySelectorAll(selector)).filter((el) => {
+      const tabindex = el.getAttribute("tabindex");
+      const focusable = naturally(el)
+        ? tabindex === null || Number(tabindex) >= 0
+        : tabindex !== null && Number(tabindex) >= 0;
+      if (!focusable) return false;
+      if (el.matches(':disabled,[aria-disabled="true"]')) return false;
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return (
+        s.display !== "none" &&
+        s.visibility !== "hidden" &&
+        s.visibility !== "collapse" &&
+        r.width > 0 &&
+        r.height > 0
+      );
+    });
+    const radioGroups = new Map<string, HTMLInputElement[]>();
+    for (const el of candidates) {
+      if (el instanceof HTMLInputElement && el.type === "radio") {
+        const key = `${el.form?.id ?? "nofm"}:${el.name}`;
+        radioGroups.set(key, [...(radioGroups.get(key) ?? []), el]);
+      }
+    }
+    const shadowedRadios = new Set<Element>();
+    for (const group of radioGroups.values()) {
+      const entry = group.find((el) => el.checked) ?? group[0];
+      for (const el of group) if (el !== entry) shadowedRadios.add(el);
+    }
+    const els = candidates.filter((el) => !shadowedRadios.has(el));
+    w.__kbBase = {};
+    els.forEach((el, i) => {
+      el.setAttribute("data-kb-i", String(i));
+      let partner: Element | null = null;
+      if (el instanceof HTMLInputElement && el.type === "file") {
+        partner = el.nextElementSibling ?? el.closest("label");
+        partner?.setAttribute("data-kb-partner", String(i));
+      }
+      w.__kbBase![String(i)] = { own: sig(el), partner: sig(partner) };
+    });
+    return {
+      count: els.length,
+      labels: els.map((el) =>
+        (
+          el.getAttribute("aria-label") ??
+          el.textContent?.trim() ??
+          el.tagName
+        ).slice(0, 80),
+      ),
+    };
+  }, KB_FOCUS_PROPS);
+}
+
+interface KbFocus {
+  index: string | null;
+  label: string;
+  visible: boolean;
+  changed: boolean;
+}
+
+async function focusedKeyboardState(page: Page): Promise<KbFocus> {
+  return page.evaluate((props) => {
+    const el = document.activeElement as HTMLElement | SVGElement | null;
+    if (el === null || el === document.body || el === document.documentElement) {
+      return { index: null, label: "body", visible: true, changed: true };
+    }
+    const sig = (x: Element | null): string => {
+      if (x === null) return "";
+      const s = getComputedStyle(x);
+      return props.map((p) => String(s[p as keyof CSSStyleDeclaration] ?? "")).join("¦");
+    };
+    const index = el.getAttribute("data-kb-i");
+    const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    const visible =
+      s.display !== "none" &&
+      s.visibility !== "hidden" &&
+      r.width > 0 &&
+      r.height > 0 &&
+      r.bottom >= 0 &&
+      r.right >= 0 &&
+      r.top <= window.innerHeight &&
+      r.left <= window.innerWidth;
+    if (index === null) {
+      return { index: null, label: el.textContent?.trim() ?? el.tagName, visible, changed: true };
+    }
+    const w = window as unknown as {
+      __kbBase?: Record<string, { own: string; partner: string }>;
+    };
+    const base = w.__kbBase?.[index];
+    const partner = document.querySelector(`[data-kb-partner="${index}"]`);
+    const changed =
+      base === undefined || sig(el) !== base.own || sig(partner) !== base.partner;
+    const label =
+      el.getAttribute("aria-label") ??
+      el.getAttribute("aria-labelledby") ??
+      el.textContent?.trim() ??
+      el.tagName;
+    return { index, label: label.slice(0, 80), visible, changed };
+  }, KB_FOCUS_PROPS);
+}
+
+async function expectKeyboardPass(page: Page, where: string): Promise<void> {
+  const scan = await prepareKeyboardScan(page);
+  expect(scan.count, `${where} has keyboard controls`).toBeGreaterThan(0);
+  // Headless Firefox does not return focus from the browser chrome into
+  // the page at the end of the document, so starting from whatever control
+  // the test last clicked makes the pre-click part of the ring unreachable
+  // for a driver reason. Anchor the scan at the first tab stop — the place
+  // sequential keyboard focus enters the page — then walk forward with Tab.
+  await page.evaluate(() => {
+    document
+      .querySelector<HTMLElement | SVGElement>('[data-kb-i="0"]')
+      ?.focus();
+  });
+  const initial = await focusedKeyboardState(page);
+  expect(initial.index, `${where} can focus its first tab stop`).toBe("0");
+  const seen = new Set<string>(["0"]);
+  const failures: string[] = [];
+  for (let step = 0; step < scan.count * 2 + 20; step += 1) {
+    await page.keyboard.press("Tab");
+    // Browsers may scroll a newly focused control asynchronously when it
+    // sits inside a nested scroll region; let that scroll settle before
+    // measuring whether the focus is visible.
+    await page.waitForTimeout(25);
+    const f = await focusedKeyboardState(page);
+    if (f.index === null) continue;
+    if (seen.has(f.index)) break;
+    seen.add(f.index);
+    if (!f.visible) failures.push(`invisible focus at "${f.label}"`);
+    if (!f.changed) failures.push(`no visible focus change at "${f.label}"`);
+  }
+  const missing = scan.labels.filter((_, i) => !seen.has(String(i)));
+  expect(
+    { reached: seen.size, total: scan.count, missing, failures },
+    `${where}: Tab reaches every control without a trap and focus is visible`,
+  ).toEqual({ reached: scan.count, total: scan.count, missing: [], failures: [] });
+}
+
+test("keyboard-only pass: sandbox controls", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await waitForApp(page);
+  await page.getByRole("radio", { name: "Sandbox" }).click();
+  await expectKeyboardPass(page, "sandbox");
+});
+
+test("keyboard-only pass: editor assignment builder", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/?editor&assign=nj-basics");
+  await expect(
+    page.getByRole("checkbox", { name: "Predict the pair joined at step 1" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expectKeyboardPass(page, "editor assignment builder");
+});
+
+test("keyboard-only pass: assignment start, working view and Finish", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(assignmentLink(a11yAssignment("practice")));
+  await expect(page.getByLabel(/university email/i)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expectKeyboardPass(page, "assignment start");
+  await startA11yAssignment(page, "practice");
+  await expect(page.locator(".assess-gate")).toBeVisible();
+  await expectKeyboardPass(page, "assignment working view");
+  await page.getByRole("button", { name: "Finish" }).click();
+  await expect(page.locator(".assess-code")).toContainText("NP1-");
+  await expectKeyboardPass(page, "assignment Finish");
+});
+
+test("keyboard-only pass: Grade page empty and results", async ({ page }) => {
+  test.setTimeout(90_000);
+  const captured = (name: string) =>
+    fileURLToPath(
+      new URL(`../src/grade/__fixtures__/captured/${name}`, import.meta.url),
+    );
+  await page.goto("/?grade");
+  await expect(page.getByRole("heading", { name: "Grade" })).toBeVisible();
+  await expectKeyboardPass(page, "Grade page empty");
+  await page.getByLabel("Choose assignment and CSV files").setInputFiles([
+    captured("bio101-nj-hw1.neophylo-assignment.json"),
+    captured("moodle-responses.csv"),
+  ]);
+  await page.getByRole("button", { name: "Grade responses" }).click();
+  await expect(
+    page.getByRole("table", { name: "Grading results" }),
+  ).toBeVisible({ timeout: 15_000 });
+  await expectKeyboardPass(page, "Grade page results");
 });

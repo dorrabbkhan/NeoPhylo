@@ -1498,6 +1498,12 @@ export function App({
         >
           Licenses
         </a>
+        <a
+          className="repo-link"
+          href={`${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`}
+        >
+          Accessibility report
+        </a>
       </footer>
       {session.drawerOpen && (
         <SettingsDrawer

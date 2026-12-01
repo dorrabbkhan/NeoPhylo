@@ -78,6 +78,14 @@
   background: color-mix(in srgb, var(--color-accent) 30%, transparent);
 }
 
+/* Dark theme: the stronger hover/active fills drop the accent text under
+ * the 4.5:1 body-text ratio. The base tint stays; the lift and border
+ * still carry the state change. */
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled):not([aria-disabled="true"]),
+:root[data-theme="dark"] .btn-primary:active:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-accent-bg);
+}
+
 /* Secondary — the bordered default: surface fill, neutral border,
  * heading-ink text, accent tint on hover. */
 .btn-secondary {

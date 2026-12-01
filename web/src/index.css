@@ -2131,6 +2131,8 @@ button:disabled {
   .app-footer .repo-link {
     display: inline-flex;
     align-items: center;
+    min-width: 40px;
+    min-height: 40px;
   }
 
   /* v1.4b Task 12: the guide sheets' plain links and the cross-link

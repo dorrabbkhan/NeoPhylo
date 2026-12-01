@@ -420,9 +420,32 @@ export function MatrixHeatmap({
                 focusable="true"
                 onClick={() => onPick?.(i, j)}
                 onKeyDown={onKeyDown(i, j)}
-                onFocus={() => {
+                onFocus={(e) => {
                   setFocused([i, j]);
                   onHover({ i, j });
+                  // Firefox does not scroll an SVG <g> into view when
+                  // sequential keyboard focus reaches it, so a matrix low
+                  // in the center column can otherwise take invisible
+                  // focus. Scroll the HTML wrap instead, then cover the
+                  // wrap's own horizontal/vertical overflow. jsdom
+                  // implements no scrollIntoView — feature-check it.
+                  const wrap = e.currentTarget.closest(".matrix-wrap");
+                  if (!(wrap instanceof HTMLElement)) return;
+                  if (typeof wrap.scrollIntoView === "function") {
+                    wrap.scrollIntoView({ block: "nearest" });
+                  }
+                  const cellBox = e.currentTarget.getBoundingClientRect();
+                  const wrapBox = wrap.getBoundingClientRect();
+                  if (cellBox.left < wrapBox.left) {
+                    wrap.scrollLeft += cellBox.left - wrapBox.left;
+                  } else if (cellBox.right > wrapBox.right) {
+                    wrap.scrollLeft += cellBox.right - wrapBox.right;
+                  }
+                  if (cellBox.top < wrapBox.top) {
+                    wrap.scrollTop += cellBox.top - wrapBox.top;
+                  } else if (cellBox.bottom > wrapBox.bottom) {
+                    wrap.scrollTop += cellBox.bottom - wrapBox.bottom;
+                  }
                 }}
                 onBlur={() => onHover(null)}
                 onMouseEnter={() => onHover({ i, j })}

@@ -720,6 +720,7 @@ export function AssignmentStart({ embed }: { embed: boolean }) {
             <input
               type="text"
               className="assess-id-input"
+              autoComplete={/email/i.test(a.id_prompt.label) ? "email" : "off"}
               value={idText}
               onChange={(e) => setIdText(e.target.value)}
               onKeyDown={(e) => {

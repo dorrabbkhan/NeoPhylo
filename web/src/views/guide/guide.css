@@ -79,3 +79,29 @@
   /* The header links and the Print button are covered by labs.css's
    * own coarse-pointer block (.lab-nav-link, .lab-controls *). */
 }
+
+/* v1.5 Task 13: the accessibility-report note is application chrome
+ * around the owner-authored markdown, not markdown content itself. */
+.guide-accessibility-wrap {
+  max-width: 72ch;
+  margin: 0 0 var(--space-16);
+}
+
+.guide-accessibility {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--size-sm);
+}
+
+.guide-accessibility a {
+  color: var(--color-accent-contrast);
+}
+
+@media (pointer: coarse) {
+  .guide-accessibility a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

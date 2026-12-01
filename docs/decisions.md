@@ -10846,3 +10846,20 @@ were regenerated in the pinned image — no other baseline changed.
   says to reload after the first visit because the service worker does
   not control the first load; opening the exact assignment link is a
   rehearsal step, not an extra cache requirement.
+
+## v1.5 Task 13 — Accessibility audit and ACR
+
+- **Files outside the literal Files block:** `web/e2e/a11y.spec.ts` (Step 2
+  requires the new axe routes and the conductor notes require the automated
+  keyboard pass), `web/src/design/buttons.css` (the dark-theme primary-button
+  contrast fix named by the axe audit), `web/src/views/assignment/AssignmentStart.tsx`
+  (the WCAG 1.3.5 email-purpose fix), `web/src/views/MatrixHeatmap.tsx` and
+  `web/src/views/MatrixHeatmap.test.tsx` (the Firefox keyboard-focus visibility
+  fix and its unit pin), and `web/src/index.css` (the footer links' coarse-pointer
+  minimum size). `web/src/views/App.tsx`, `web/src/views/guide/GuidePage.tsx` and
+  `web/src/views/guide/guide.css` are the task-named site-footer and guide changes.
+  `docs/decisions.md` itself is the required deviation record.
+- **Screen-reader scope:** the owner's manual session has not run yet. The
+  committed script, audit log and DRAFT ACR deliberately record it as pending;
+  no screen-reader findings are invented. Step 3 fixes follow in a later round
+  on this branch after the owner reports findings.

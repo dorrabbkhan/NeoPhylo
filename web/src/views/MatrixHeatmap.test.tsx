@@ -76,6 +76,18 @@ describe("MatrixHeatmap", () => {
     expect(onHover).toHaveBeenCalledWith(null);
   });
 
+  it("scrolls a focused cell's matrix into view", () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      const { container } = renderMatrix();
+      (cell(container, 0, 0) as SVGGElement).focus();
+      expect(spy).toHaveBeenCalledWith({ block: "nearest" });
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
   it("moves focus between cells with the arrow keys", () => {
     const { container } = renderMatrix();
     const start = cell(container, 0, 0) as SVGGElement;
