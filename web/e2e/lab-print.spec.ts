@@ -186,4 +186,17 @@ test("the widest lab tree prints unclipped with every tree text element at least
     report.width,
     "the print-fit tree refits inside the A4 printable width",
   ).toBeLessThanOrEqual(PRINTABLE_W + 1);
+
+  await page.setViewportSize({ width: 2560, height: 1080 });
+  await page.waitForTimeout(600);
+  const pdf = await page.pdf({
+    format: "A4",
+    margin: { top: "15mm", right: "15mm", bottom: "15mm", left: "15mm" },
+  });
+  const pageCount =
+    pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g)?.length ?? 0;
+  expect(
+    pageCount,
+    "the printed lab ends at its last visible content",
+  ).toBe(2);
 });

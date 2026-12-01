@@ -3421,6 +3421,7 @@ button,
     max-height: none;
   }
 
+  .app .col-controls,
   .app-footer {
     display: none;
   }

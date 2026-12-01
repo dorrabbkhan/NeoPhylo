@@ -10812,6 +10812,16 @@ were regenerated in the pinned image — no other baseline changed.
   The interactive lesson footer (stepper and footer links) is hidden in
   print rather than re-flowed after the tree; it has no paper use, and the
   choice keeps it from overlaying the tree. Screen CSS is unchanged.
+- **Blank trailing print pages (fix round 2):** the element extending the
+  printed document was the wide-only `.col-controls` aside. Native A4 print
+  layout matches the narrow-width grid template, which has no `controls`
+  grid area, while the live React breakpoint at the 2560 px screen viewport
+  still renders that aside. The unmatched named-area item's implicit grid
+  placement fragmented into three blank trailing pages even though no
+  controls text appeared in the PDF. The controls column is interactive
+  screen chrome; it did not print before round 1 and did not appear on
+  round-1 pages 1–2, so print CSS now hides it like the footer. Screen CSS
+  is unchanged.
 - **Files outside the Files block:** `web/src/views/App.tsx` (the actual
   lab tree print path above), `web/e2e/lab-print.spec.ts` (the
   conductor-required Chromium print-emulation test), `web/src/index.css`
