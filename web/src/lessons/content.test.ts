@@ -122,6 +122,7 @@ describe("guide content: no data numbers (§8.2, v1.4c Task 13)", () => {
     /Kummer et al\. 2019/g,
     /Furrow & Hsu 2019/g,
     /v2\.[0-9x]+/g,
+    /Moodle 4\.5/g,
   ];
   const WITHOUT_LINKS = /\[[^\]]*\]\([^)]*\)/g;
 

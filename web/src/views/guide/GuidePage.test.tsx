@@ -26,7 +26,7 @@ describe("GuidePage", () => {
     expect(
       screen.getByRole("heading", { name: "Instructor guide", level: 1 }),
     ).toBeTruthy();
-    expect(SECTION_HEADINGS.length).toBe(8);
+    expect(SECTION_HEADINGS.length).toBe(14);
     for (const h of SECTION_HEADINGS) {
       expect(
         screen.getByRole("heading", { name: h, level: 2 }),
