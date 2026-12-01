@@ -103,6 +103,7 @@ describe("PhoneMenuSheet — tile inventory", () => {
       "Take the tour",
       "Licenses",
       "Source code",
+      "Accessibility report",
       "Help",
     ]);
     // The link tiles keep real hrefs.

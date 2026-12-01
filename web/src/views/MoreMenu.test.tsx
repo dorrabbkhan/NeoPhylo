@@ -41,6 +41,7 @@ describe("MoreMenu", () => {
       "Take the tour",
       "Licenses",
       "Source code",
+      "Accessibility report",
       "Help",
     ]);
   });
@@ -128,6 +129,7 @@ describe("MoreMenu — Reading trees item (v1.4d Task 9)", () => {
       "Take the tour",
       "Licenses",
       "Source code",
+      "Accessibility report",
       "Help",
     ]);
   });

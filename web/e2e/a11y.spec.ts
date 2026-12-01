@@ -632,9 +632,23 @@ for (const theme of ["light", "dark"] as const) {
     await expectNoSeriousViolations(page, `More menu open (${theme})`);
     await page.keyboard.press("Escape");
 
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(
+      page.getByRole("menuitem", { name: "Accessibility report" }),
+    ).toBeVisible();
+    await expectNoSeriousViolations(
+      page,
+      `narrow More menu open (${theme})`,
+    );
+    await page.keyboard.press("Escape");
+
     await page.setViewportSize({ width: 360, height: 740 });
     await page.getByRole("button", { name: "Menu", exact: true }).click();
     await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Accessibility report" }),
+    ).toBeVisible();
     await expectNoSeriousViolations(page, `phone sheet open (${theme})`);
   });
 

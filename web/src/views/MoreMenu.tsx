@@ -239,6 +239,10 @@ export function MoreMenu({
         href: `${import.meta.env.BASE_URL}licenses.html`,
       },
       { label: "Source code", href: REPO_URL },
+      {
+        label: "Accessibility report",
+        href: `${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`,
+      },
       // No in-app help page exists (§6.3); the project's published
       // docs are the README.
       { label: "Help", href: `${REPO_URL}#readme` },

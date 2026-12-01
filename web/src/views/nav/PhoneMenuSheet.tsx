@@ -241,6 +241,11 @@ function Body({
               href={`${import.meta.env.BASE_URL}licenses.html`}
             />
             <Tile icon="code" label="Source code" href={REPO_URL} />
+            <Tile
+              icon="info"
+              label="Accessibility report"
+              href={`${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`}
+            />
             <Tile icon="help" label="Help" href={`${REPO_URL}#readme`} />
           </div>
           {/* M2: the mode switch's only <768 home is this row — the

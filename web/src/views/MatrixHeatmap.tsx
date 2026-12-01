@@ -134,6 +134,7 @@ export function MatrixHeatmap({
     () => chosen ?? [0, 0],
   );
   const cellEls = useRef(new Map<number, SVGGElement>());
+  const pointerFocus = useRef(false);
   const setCellEl = useCallback(
     (idx: number) => (el: SVGGElement | null) => {
       if (el) cellEls.current.set(idx, el);
@@ -418,7 +419,13 @@ export function MatrixHeatmap({
                 // WebKit ignores tabindex on SVG elements for sequential
                 // focus; `focusable` puts the cell in the Tab order.
                 focusable="true"
-                onClick={() => onPick?.(i, j)}
+                onClick={() => {
+                  pointerFocus.current = false;
+                  onPick?.(i, j);
+                }}
+                onPointerDown={() => {
+                  pointerFocus.current = true;
+                }}
                 onKeyDown={onKeyDown(i, j)}
                 onFocus={(e) => {
                   setFocused([i, j]);
@@ -429,6 +436,9 @@ export function MatrixHeatmap({
                   // focus. Scroll the HTML wrap instead, then cover the
                   // wrap's own horizontal/vertical overflow. jsdom
                   // implements no scrollIntoView — feature-check it.
+                  const pointerDriven = pointerFocus.current;
+                  pointerFocus.current = false;
+                  if (pointerDriven) return;
                   const wrap = e.currentTarget.closest(".matrix-wrap");
                   if (!(wrap instanceof HTMLElement)) return;
                   if (typeof wrap.scrollIntoView === "function") {

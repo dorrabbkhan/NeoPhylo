@@ -88,6 +88,20 @@ describe("MatrixHeatmap", () => {
     }
   });
 
+  it("does not scroll again when a pointer already chose the visible cell", () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    try {
+      const { container } = renderMatrix();
+      const target = cell(container, 0, 0) as SVGGElement;
+      fireEvent.pointerDown(target);
+      target.focus();
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
   it("moves focus between cells with the arrow keys", () => {
     const { container } = renderMatrix();
     const start = cell(container, 0, 0) as SVGGElement;

@@ -260,9 +260,10 @@ Set the window/device emulation to **768×1024** before opening the URL.
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab through tray` | each item has a readable name; “Lessons” announces current page |
 | 3 | `Enter on “More”` | menu “More”; focus moves inside |
-| 4 | `Escape` | menu closes; focus returns to “More” |
-| 5 | `Tab` | button “Dark mode” with pressed state |
-| 6 | `Tab to Mode` | radio group “Mode”; Lesson/Sandbox state accurate |
+| 4 | `Tab through the menu` | Licenses, Source code, Accessibility report and Help announce as links with readable names |
+| 5 | `Escape` | menu closes; focus returns to “More” |
+| 6 | `Tab` | button “Dark mode” with pressed state |
+| 7 | `Tab to Mode` | radio group “Mode”; Lesson/Sandbox state accurate |
 
 ## Walk 16 — Header at 360×740 and phone sheet
 
@@ -274,7 +275,7 @@ Set the window/device emulation to **360×740** before opening the URL.
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab` | button “Menu” with collapsed/expanded state |
 | 3 | `Enter` | dialog “Menu”; focus moves to “Close menu” |
-| 4 | `Tab through tiles` | Lessons, Guides, Library, Labs, Reading trees, Settings, tour, Licenses, Source and Help have readable names |
+| 4 | `Tab through tiles` | Lessons, Guides, Library, Labs, Reading trees, Settings, tour, Licenses, Source, Accessibility report and Help have readable names |
 | 5 | `Tab to Mode row` | radio group “Mode”; “Lesson” checked |
 | 6 | `Tab to Dark mode row` | radio group “Dark mode”; Off/On accurate |
 | 7 | `Tab to Presenter row` | radio group “Presenter mode”; Off/On accurate |
