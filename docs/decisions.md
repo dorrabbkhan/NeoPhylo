@@ -10863,10 +10863,12 @@ were regenerated in the pinned image — no other baseline changed.
   keep the accessibility report reachable below the wide footer width — not
   fixes for axe violations — and their unit inventory pins),
   `web/e2e/header-nav.spec.ts` and
-  `web/e2e/sheets.spec.ts` (the same inventory's e2e pins), and
-  `web/src/index.css` (the footer links' coarse-pointer
-  minimum size). `web/src/views/App.tsx`, `web/src/views/guide/GuidePage.tsx`
-  and `web/src/views/guide/guide.css` are the task-named site-footer and guide changes.
+  `web/e2e/sheets.spec.ts` (the same inventory's e2e pins),
+  `web/e2e/library-card-order.spec.ts` (the owner screen-reader
+  session's card-order pin), and `web/src/index.css` (the footer links'
+  coarse-pointer minimum size). `web/src/views/App.tsx`,
+  `web/src/views/guide/GuidePage.tsx` and `web/src/views/guide/guide.css`
+  are the task-named site-footer and guide changes.
   `docs/decisions.md` itself is the required deviation record.
 - **Deviation (fix round 2):** the task note says to link the ACR from the
   footer. At 1024–1279 px that extra footer link wrapped the stepper onto a
@@ -10875,12 +10877,17 @@ were regenerated in the pinned image — no other baseline changed.
   narrow More menu and phone sheet entries already cover smaller widths. This
   is the conductor-approved navigation-scope placement, keeping the report
   reachable at every width while preserving the footer height main had.
-- **Screen-reader scope:** the owner's manual session is in progress — Walk 1
-  is done and later walks remain pending. The Walk 1 skip-link fix is recorded
-  in `docs/accessibility/audit-log.md`: `web/src/views/Header.tsx` now targets
-  the `lesson-content` centre column in `web/src/views/App.tsx`, and the
-  initial gated-position focus rescue now matches its existing in-code contract
-  (a gated initial position leaves the document-level Tab start alone) so the
-  first Tab can reach that link. `web/e2e/sheets.spec.ts` carries the required
-  Chromium/Firefox/WebKit pins at 1920×1080 and 768×1024. The Walk 1 Tab-order
-  report was a script correction only, with no product change.
+- **Screen-reader scope:** the owner's manual session is in progress — Walks
+  1–3 are covered and later walks remain pending. The Walk 1 skip-link fix is
+  recorded in `docs/accessibility/audit-log.md`: `web/src/views/Header.tsx`
+  now targets the `lesson-content` centre column in `web/src/views/App.tsx`,
+  and the initial gated-position focus rescue now matches its existing in-code
+  contract (a gated initial position leaves the document-level Tab start
+  alone) so the first Tab can reach that link. `web/e2e/sheets.spec.ts`
+  carries the required Chromium/Firefox/WebKit pins at 1920×1080 and 768×1024.
+  The Walk 1 Tab-order and Walk 3 browse-order reports were script corrections
+  only, and Walk 2 passed with a live-region note. Walk 3's card-tag finding
+  fixes the shared card renderer in `web/src/views/library/LibraryPage.tsx`
+  with visual order preserved by `web/src/views/library/library.css`;
+  `web/e2e/library-card-order.spec.ts` pins both the DOM order and the visual
+  placement on Chromium, Firefox and WebKit.

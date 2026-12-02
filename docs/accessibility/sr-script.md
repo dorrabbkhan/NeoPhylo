@@ -8,6 +8,8 @@ Run **NVDA + Firefox in the Windows VM first**. VoiceOver + Safari in the macOS 
 
 `Tab`/`Shift+Tab` move between controls; `Enter`/`Space` activate; arrows move inside radio groups, menus, matrix grids, tab lists and reading trees. In NVDA browse mode, `Down`/`Up` read text and `NVDA+Space` toggles browse/focus mode if a control captures arrows. In VoiceOver use `VO+Right`/`VO+Left` and `VO+Space`.
 
+In NVDA browse mode the system focus ring does not follow non-focusable text such as headings; it stays on the last focusable control while the browse-mode cursor reads ahead. Enable NVDA Vision → “Highlight browse mode cursor” to see the reading position.
+
 The expected text gives role, accessible name and state, not exact screen-reader wording. “Button Start enabled” may be spoken as “Start button” or “clickable Start”; that passes. Silence, a missing/wrong name, a missing role, a wrong state or unusable keys is a failure.
 
 Several walks begin by tabbing to “Skip to content” only because it is the first control. Unless a step says to press `Enter` on it, pass it without activating it. Activating it enters the centre lesson column; the page h1 remains in the header and is reachable with heading navigation (`H`/`Shift+H`).
@@ -50,7 +52,7 @@ If the app opens in Sandbox already, skip the mode change.
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab to Mode` | radio group “Mode”; “Lesson” checked or the actual current state |
-| 3 | `Tab to “Sandbox”`, then `Space` or `Enter` | radio “Sandbox” checked; sandbox controls appear (these are button-based radios; Tab, not arrows, moves between them) |
+| 3 | `Tab to “Sandbox”`, then `Space` or `Enter` | radio “Sandbox” checked; sandbox controls appear (these are button-based radios; Tab, not arrows, moves between them); the explanation text may be read after the mode change because the live explanation panel updates |
 | 4 | `Tab to paste field` | text area “Paste sequences or a tree”, empty |
 | 5 | `Tab to Import` | button “Import” with correct enabled state |
 | 6 | `Tab to Gap treatment`, then arrows | group/fieldset “Gap treatment”; Pairwise, Complete or Partial deletion state is announced |
@@ -64,10 +66,10 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | heading level 1 “Library” |
+| 1 | `Down ×3` | the three header links are read first, then heading level 1 “Library” |
 | 2 | `Tab through filters` | every type checkbox, the Level combo box and the ≤30-min checkbox has a name and checked/selected state |
-| 3 | `Down to first card title` | heading level 3 named by the lesson/lab/set title; the title is text, not a link |
-| 4 | `Down through card` | kind, level, minutes, chain when present, objectives and summary are readable |
+| 3 | `H` | heading level 3 named by the lesson/lab/set title; the title is text, not a link |
+| 4 | `Down` | tags (kind and level when present), minutes, chain when present, objectives and summary are readable |
 | 5 | `Tab through the first card's actions` | links in this relative order: “Open lesson” (or “Open lab”/“Open set”), “In-app worksheet” when present, “Paper worksheet” when present, “Answer key” when present, “Make an assignment” |
 | 6 | `Tab` | button “Copy assignment text”, expanded false |
 | 7 | `Tab to a lab settings disclosure` | disclosure summary “Settings (…)” with expanded or collapsed state |
@@ -78,9 +80,9 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | heading level 1 “Labs” |
-| 2 | `Down to first lab title` | heading level 3 named by the lab title; the title is text, not a link |
-| 3 | `Down through card` | minutes, level when present, the chain as code text, objectives and summary are readable |
+| 1 | `Down ×3` | the three header links are read first, then heading level 1 “Labs” |
+| 2 | `H` | heading level 3 named by the lab title; the title is text, not a link |
+| 3 | `Down` | tags (kind and level when present), minutes, the chain as code text, objectives and summary are readable |
 | 4 | `Tab to “Open lab”`, then `Enter` | link “Open lab”; the lab page heading announces the lab title |
 | 5 | `Tab` | link “Load this lab” |
 | 6 | `Tab` | link “Exercise file” on a shipped lab, then button “Print handout” after it |
@@ -93,7 +95,7 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | heading level 1 “Instructor guide” |
+| 1 | `Down ×3` | the three header links are read first, then heading level 1 “Instructor guide” |
 | 2 | `Tab` | link “Library” |
 | 3 | `Tab` | link “Labs” |
 | 4 | `Tab` | button “Print guide” |
