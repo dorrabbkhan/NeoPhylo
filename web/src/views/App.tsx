@@ -815,15 +815,24 @@ export function App({
   // roving cell — where the prompt asks the student to pick. A gated
   // initial position is left alone (body is a valid ring start) and
   // live focus elsewhere is never stolen.
-  const wasGated = useRef(gatedAny);
+  const focusRescue = useRef<{
+    exercise: Exercise | null;
+    gated: boolean | null;
+  }>({ exercise: null, gated: null });
+  const focusExercise = session?.lessonExercise ?? null;
   useEffect(() => {
-    const justGated = gatedAny && !wasGated.current;
-    wasGated.current = gatedAny;
+    if (focusExercise === null) return;
+    const state = focusRescue.current;
+    const initialPosition = state.exercise !== focusExercise;
+    const justGated =
+      !initialPosition && gatedAny && state.gated === false;
+    state.exercise = focusExercise;
+    state.gated = gatedAny;
     if (!justGated || document.activeElement !== document.body) return;
     document
       .querySelector<SVGGElement>('[role="gridcell"][tabindex="0"]')
       ?.focus();
-  }, [gatedAny]);
+  }, [gatedAny, focusExercise]);
 
   if (session === null) {
     // §6.8: the exact loading line over skeleton panels — never a
@@ -1213,7 +1222,7 @@ export function App({
             {controlsSections}
           </aside>
         )}
-        <section className="col-center">
+        <section className="col-center" id="lesson-content" tabIndex={-1}>
           <div className="notices">
             {banner !== null && (
               <p role="alert" className="error">

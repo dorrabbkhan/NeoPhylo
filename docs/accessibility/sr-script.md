@@ -10,6 +10,8 @@ Run **NVDA + Firefox in the Windows VM first**. VoiceOver + Safari in the macOS 
 
 The expected text gives role, accessible name and state, not exact screen-reader wording. “Button Start enabled” may be spoken as “Start button” or “clickable Start”; that passes. Silence, a missing/wrong name, a missing role, a wrong state or unusable keys is a failure.
 
+Several walks begin by tabbing to “Skip to content” only because it is the first control. Unless a step says to press `Enter` on it, pass it without activating it. Activating it enters the centre lesson column; the page h1 remains in the header and is reachable with heading navigation (`H`/`Shift+H`).
+
 ## How to report
 
 Use **one PR comment per finding**, containing:
@@ -29,14 +31,14 @@ No comment is needed for passing steps.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
-| 2 | `Enter` | focus enters the main region; lesson content is announced |
-| 3 | `Down` | heading level 1 “How Neighbor-Joining works” |
-| 4 | `Down` | the prediction prompt is read before the matrix |
+| 2 | `Enter` | focus enters the lesson column; its first lesson content is announced, not the Controls sidebar |
+| 3 | `Down` | the prediction prompt is read before the matrix |
+| 4 | `Shift+H` only when checking the title; then `Ctrl+Home`, `Tab`, `Enter` | heading level 1 “How Neighbor-Joining works” is reachable in the header; it is not inside the lesson column, and the return sequence re-enters it before continuing |
 | 5 | `Tab into the matrix` | grid “Distance matrix”; gridcell “A, A: 0.000” is focused |
 | 6 | `ArrowDown` twice, then `ArrowRight` three times | gridcell “C, D: 0.205” is focused; each move names its two taxa and value |
 | 7 | `Enter` | the answer verdict is read and “Next step” becomes enabled |
-| 8 | `Tab to “Next step”`, then `Enter` | button “Next step”; after activation the new instruction and step count are readable |
-| 9 | `Tab to Concept/Math` | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed |
+| 8 | `Tab` from the matrix | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed; outside the matrix grid, `←`/`→` step the trace |
+| 9 | `Tab` | group “Trace stepper” with buttons “Previous step”, “Play” and “Next step” (visible label “Next”); press `Enter` on “Next step” and the new instruction and step count are readable |
 | 10 | `Down to each tree panel` | image “True tree” or “Inferred tree”; full SVG topology is not yet exposed (known gap) |
 
 ## Walk 2 — Sandbox
@@ -293,4 +295,4 @@ Set the window/device emulation to **360×740** before opening the URL.
 
 ## End
 
-Report only observed findings. The known lesson/sandbox tree-topology gap is already in the draft ACR; report it only if actual behaviour differs from Walk 1 step 9.
+Report only observed findings. The known lesson/sandbox tree-topology gap is already in the draft ACR; report it only if actual behaviour differs from Walk 1 step 10.

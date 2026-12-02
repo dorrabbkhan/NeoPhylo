@@ -102,11 +102,11 @@ export function Header({
     <header className="app-header">
       <a
         className="skip-link"
-        href="#main-content"
+        href="#lesson-content"
         onClick={() =>
           // Fragment navigation alone scrolls the target but leaves
           // focus on the link — move focus explicitly (§6.10).
-          document.getElementById("main-content")?.focus()
+          document.getElementById("lesson-content")?.focus()
         }
       >
         Skip to content

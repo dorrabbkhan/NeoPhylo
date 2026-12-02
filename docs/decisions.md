@@ -10875,7 +10875,12 @@ were regenerated in the pinned image — no other baseline changed.
   narrow More menu and phone sheet entries already cover smaller widths. This
   is the conductor-approved navigation-scope placement, keeping the report
   reachable at every width while preserving the footer height main had.
-- **Screen-reader scope:** the owner's manual session has not run yet. The
-  committed script, audit log and DRAFT ACR deliberately record it as pending;
-  no screen-reader findings are invented. Step 3 fixes follow in a later round
-  on this branch after the owner reports findings.
+- **Screen-reader scope:** the owner's manual session is in progress — Walk 1
+  is done and later walks remain pending. The Walk 1 skip-link fix is recorded
+  in `docs/accessibility/audit-log.md`: `web/src/views/Header.tsx` now targets
+  the `lesson-content` centre column in `web/src/views/App.tsx`, and the
+  initial gated-position focus rescue now matches its existing in-code contract
+  (a gated initial position leaves the document-level Tab start alone) so the
+  first Tab can reach that link. `web/e2e/sheets.spec.ts` carries the required
+  Chromium/Firefox/WebKit pins at 1920×1080 and 768×1024. The Walk 1 Tab-order
+  report was a script correction only, with no product change.

@@ -4,7 +4,7 @@
 **Product:** NeoPhylo v1.5 web application  
 **Report date:** 2026-12  
 **Evaluation standard:** Web Content Accessibility Guidelines (WCAG) 2.1, Levels A and AA  
-**Status:** **DRAFT** — automated audit complete; the owner's v1.5 screen-reader session has not yet run.
+**Status:** **DRAFT** — automated audit complete; the owner's v1.5 screen-reader session is in progress (Walk 1 done).
 
 ## Product information
 
@@ -17,7 +17,7 @@ NeoPhylo is a browser-based teaching application for distance-based phylogenetic
 - React/Vitest accessibility contract tests for button variants, contrast tokens, labels, roles, focus management, live regions and reading-tree text descriptions.
 - Manual code inspection for document language, titles, labels, status messages, keyboard event handling and SVG text alternatives.
 
-The owner's manual NVDA/Firefox screen-reader session is **pending**. Rows dependent on screen-reader behaviour say so in Remarks. No screen-reader result is inferred or invented here.
+The owner's manual NVDA/Firefox screen-reader session is **in progress** (Walk 1 done). Rows dependent on the remaining screen-reader walks say so in Remarks. No unobserved screen-reader result is inferred or invented here.
 
 ## Applicable standards and guidelines
 
@@ -49,7 +49,7 @@ This report covers WCAG 2.1 Level A and Level AA success criteria only. It does 
 | 2.2.1 Timing Adjustable | Not Applicable | No lesson, assignment or grading function imposes a time limit. |
 | 2.2.2 Pause, Stop, Hide | Supports | The user-controlled stepper pause/play implementation is in `web/src/views/Stepper.tsx`; reduced motion is pinned by `web/e2e/sheets.spec.ts` (“prefers-reduced-motion zeroes transitions and play mode still steps”). No other auto-updating content was identified in the evaluated code. |
 | 2.3.1 Three Flashes or Below Threshold | Supports | No flashing or strobing content is implemented in the application styles or components (`web/src/index.css`, `web/src/views/TreeView.tsx`, `web/src/views/reading/reading.css`); animations are layout/state transitions, not flashes. |
-| 2.4.1 Bypass Blocks | Supports | The skip link is implemented in `web/src/views/Header.tsx` and pinned by `web/e2e/sheets.spec.ts` (“the skip link is the first focusable element and lands focus in the main area”). |
+| 2.4.1 Bypass Blocks | Supports | The skip link in `web/src/views/Header.tsx` targets `#lesson-content`, the focusable centre lesson column in `web/src/views/App.tsx`, so activation bypasses the header and Controls landmark. It is pinned by `web/e2e/sheets.spec.ts` (“the skip link is the first focusable element and lands focus in the lesson column” and “the skip link enters the nj-basics lesson column at 1920px” / “… at 768px”, run on Chromium, Firefox and WebKit). This row incorporates the owner's Walk 1 NVDA finding recorded in `docs/accessibility/audit-log.md`. |
 | 2.4.2 Page Titled | Supports | Routes set descriptive document titles through the shared title code in `web/src/Root.tsx` and route components such as `web/src/views/guide/GuidePage.tsx` and `web/src/views/grade/GradePage.tsx`. |
 | 2.4.3 Focus Order | Supports | Focus order follows DOM/reading order in `web/e2e/a11y.spec.ts` (“keyboard-only pass: sandbox controls” and related blocks). Dialog focus movement/restoration is pinned by `web/e2e/sheets.spec.ts` (“the Settings drawer traps focus; Esc and a backdrop click restore focus to its button”). |
 | 2.4.4 Link Purpose (In Context) | Supports | Link text names destinations/actions in `web/src/views/App.tsx`, `web/src/views/library/LibraryPage.tsx` and `web/src/views/guide/GuidePage.tsx`; the ACR link is pinned by `web/e2e/a11y.spec.ts` (“the accessibility report is reachable at 1920, 1280, 1024, 768 and 360 px”). |
