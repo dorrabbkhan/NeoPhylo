@@ -1,10 +1,11 @@
 // "More" header menu (v1.3 plan Task 10, spec §6.3): below 1024 px the
 // items that leave the header and footer — the two "Coming from …?"
-// guides, Labs, the tour, Licenses, Source code and Help — move behind
-// this menu-button. Same keyboard contract as the Lessons menu (the
-// ARIA menu-button pattern): Enter, Space or ArrowDown opens on the
-// first item, ArrowUp opens on the last; arrows rove, Home/End jump,
-// Esc closes and returns focus to the button, Tab closes without it.
+// guides, Labs, Library, Reading trees, the tour, Licenses, Source
+// code, Accessibility report and Help — move behind this menu-button.
+// Same keyboard contract as the Lessons menu (the ARIA menu-button
+// pattern): Enter, Space or ArrowDown opens on the first item, ArrowUp
+// opens on the last; arrows rove, Home/End jump, Esc closes and returns
+// focus to the button, Tab closes without it.
 //
 // v1.4b Task 12 (owner decision, 2026-11-02): "Guides" is a second
 // menu-button on the same pattern — one header button holding both
@@ -195,11 +196,12 @@ export interface MoreMenuProps {
    * — the header link's < 1024 px path, an action like the Library
    * item it follows. */
   onOpenReading?: () => void;
-  /** "narrow" is the < 1024 menu: all nine secondary items. "medium"
-   * (v1.5 Task 2, spec §16.2 overflow — conductor's call) carries only
-   * the tray destinations that left the 1024–1279 tray: the two
-   * guides, Labs and Reading trees; Library keeps its direct tray
-   * pick, the tour and the footer items keep their old homes. */
+  /** "narrow" is the < 1024 menu: all ten secondary items. "medium"
+   * (v1.5 Task 2, spec §16.2 overflow — conductor's call) carries the
+   * tray destinations that left the 1024–1279 tray plus the
+   * accessibility report, whose footer home is wide-only so the
+   * stepper keeps one row; Library keeps its direct tray pick, the
+   * tour and the other footer items keep their old homes. */
   variant?: "narrow" | "medium";
 }
 
@@ -229,6 +231,17 @@ export function MoreMenu({
     ...(onOpenReading !== undefined
       ? [{ label: "Reading trees", action: onOpenReading }]
       : []),
+    // v1.5 Task 13 fix round 2: the report's footer home is ≥1280-only
+    // so the 1024–1279 stepper keeps one row. The medium menu carries
+    // it there; narrow appends it with the rest of the footer items.
+    ...(variant === "medium"
+      ? [
+          {
+            label: "Accessibility report",
+            href: `${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`,
+          },
+        ]
+      : []),
   ];
   if (variant === "narrow") {
     items.push(
@@ -239,6 +252,10 @@ export function MoreMenu({
         href: `${import.meta.env.BASE_URL}licenses.html`,
       },
       { label: "Source code", href: REPO_URL },
+      {
+        label: "Accessibility report",
+        href: `${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`,
+      },
       // No in-app help page exists (§6.3); the project's published
       // docs are the README.
       { label: "Help", href: `${REPO_URL}#readme` },

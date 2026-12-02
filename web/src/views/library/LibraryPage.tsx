@@ -162,6 +162,7 @@ function Card({
       data-kind={item.type}
     >
       <div className="lab-card-head">
+        <h3>{item.title}</h3>
         <p className="lib-tags">
           <span className="lib-tag">{item.tag}</span>
           {item.level !== undefined && (
@@ -170,7 +171,6 @@ function Card({
             </span>
           )}
         </p>
-        <h3>{item.title}</h3>
         {lab !== undefined && <LabChain chain={lab.chain} />}
         {item.minutes !== undefined && (
           <p className="lab-minutes">About {item.minutes} min</p>

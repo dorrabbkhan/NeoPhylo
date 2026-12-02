@@ -134,6 +134,7 @@ export function MatrixHeatmap({
     () => chosen ?? [0, 0],
   );
   const cellEls = useRef(new Map<number, SVGGElement>());
+  const pointerFocus = useRef(false);
   const setCellEl = useCallback(
     (idx: number) => (el: SVGGElement | null) => {
       if (el) cellEls.current.set(idx, el);
@@ -418,11 +419,43 @@ export function MatrixHeatmap({
                 // WebKit ignores tabindex on SVG elements for sequential
                 // focus; `focusable` puts the cell in the Tab order.
                 focusable="true"
-                onClick={() => onPick?.(i, j)}
+                onClick={() => {
+                  pointerFocus.current = false;
+                  onPick?.(i, j);
+                }}
+                onPointerDown={() => {
+                  pointerFocus.current = true;
+                }}
                 onKeyDown={onKeyDown(i, j)}
-                onFocus={() => {
+                onFocus={(e) => {
                   setFocused([i, j]);
                   onHover({ i, j });
+                  // Firefox does not scroll an SVG <g> into view when
+                  // sequential keyboard focus reaches it, so a matrix low
+                  // in the center column can otherwise take invisible
+                  // focus. Scroll the HTML wrap instead, then cover the
+                  // wrap's own horizontal/vertical overflow. jsdom
+                  // implements no scrollIntoView — feature-check it.
+                  const pointerDriven = pointerFocus.current;
+                  pointerFocus.current = false;
+                  if (pointerDriven) return;
+                  const wrap = e.currentTarget.closest(".matrix-wrap");
+                  if (!(wrap instanceof HTMLElement)) return;
+                  if (typeof wrap.scrollIntoView === "function") {
+                    wrap.scrollIntoView({ block: "nearest" });
+                  }
+                  const cellBox = e.currentTarget.getBoundingClientRect();
+                  const wrapBox = wrap.getBoundingClientRect();
+                  if (cellBox.left < wrapBox.left) {
+                    wrap.scrollLeft += cellBox.left - wrapBox.left;
+                  } else if (cellBox.right > wrapBox.right) {
+                    wrap.scrollLeft += cellBox.right - wrapBox.right;
+                  }
+                  if (cellBox.top < wrapBox.top) {
+                    wrap.scrollTop += cellBox.top - wrapBox.top;
+                  } else if (cellBox.bottom > wrapBox.bottom) {
+                    wrap.scrollTop += cellBox.bottom - wrapBox.bottom;
+                  }
                 }}
                 onBlur={() => onHover(null)}
                 onMouseEnter={() => onHover({ i, j })}

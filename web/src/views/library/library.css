@@ -54,6 +54,23 @@
   margin: 0 0 var(--space-4);
 }
 
+.lab-card-head {
+  display: flex;
+  flex-direction: column;
+}
+
+.lab-card-head > * {
+  order: 2;
+}
+
+.lab-card-head > .lib-tags {
+  order: 0;
+}
+
+.lab-card-head > h3 {
+  order: 1;
+}
+
 .lib-tags {
   display: flex;
   flex-wrap: wrap;

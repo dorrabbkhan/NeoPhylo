@@ -1,8 +1,9 @@
 // "More" header menu (v1.3 plan Task 10, spec §6.3): below 1024 px it
-// holds the items that leave the header/footer — "Coming from PHYLIP?",
-// Licenses, Source code and Help — behind a menu-button. Keyboard like
-// the Lessons menu: Enter/Space/ArrowDown opens, arrows rove the items,
-// Esc closes and returns focus to the button.
+// holds the items that leave the header/footer — the two "Coming from
+// …?" guides, Labs, Library, Reading trees, the tour, Licenses, Source
+// code, Accessibility report and Help — behind a menu-button. Keyboard
+// like the Lessons menu: Enter/Space/ArrowDown opens, arrows rove the
+// items, Esc closes and returns focus to the button.
 
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +42,7 @@ describe("MoreMenu", () => {
       "Take the tour",
       "Licenses",
       "Source code",
+      "Accessibility report",
       "Help",
     ]);
   });
@@ -128,6 +130,7 @@ describe("MoreMenu — Reading trees item (v1.4d Task 9)", () => {
       "Take the tour",
       "Licenses",
       "Source code",
+      "Accessibility report",
       "Help",
     ]);
   });
@@ -172,7 +175,7 @@ describe("MoreMenu — medium variant (v1.5 Task 2)", () => {
     return { ...utils, onOpenReading };
   }
 
-  it("lists only the guides, Labs and Reading trees — never Library, the tour or the footer items", () => {
+  it("lists the guides, Labs, Reading trees and the accessibility report — never Library, the tour or the other footer items", () => {
     const { getByRole } = setupMedium();
     fireEvent.click(getByRole("button", { name: "More" }));
     const labels = Array.from(
@@ -185,6 +188,7 @@ describe("MoreMenu — medium variant (v1.5 Task 2)", () => {
       "Coming from MEGA?",
       "Labs",
       "Reading trees",
+      "Accessibility report",
     ]);
   });
 

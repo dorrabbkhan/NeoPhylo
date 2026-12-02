@@ -6,8 +6,10 @@
 // - The Settings drawer (controls sections, §6.4) opens from a header
 //   button below 1280 px: focus trapped, Esc and a backdrop click
 //   close it and restore focus to the button.
-// - Below 1024 px "Coming from PHYLIP?", Licenses, Source code and
-//   Help live in a keyboard-operable "More" menu (§6.3).
+// - Below 1024 px the More menu holds the secondary items — both
+//   "Coming from …?" guides, Labs, Library, Reading trees, the tour,
+//   Licenses, Source code, Accessibility report and Help — in a
+//   keyboard-operable menu (§6.3).
 // - Under (pointer: coarse) every button, matrix cell and
 //   predict_branch target is ≥ 40×40 px (§6.5).
 // - Review Focus 5 (drawer half): an open drawer survives a
@@ -17,7 +19,7 @@
 //   (raised above the scrim) while a dialog is open; the run keeps
 //   going and the dialog stays open and re-styled.
 // - "Skip to content" is the first focusable element and lands focus
-//   in the main area; prefers-reduced-motion zeroes transitions and
+//   in the lesson column; prefers-reduced-motion zeroes transitions and
 //   play mode still steps; axe is clean in both themes at all four
 //   widths.
 
@@ -399,6 +401,7 @@ test("below 1024 the More menu holds the secondary items and works by keyboard",
     "Take the tour",
     "Licenses",
     "Source code",
+    "Accessibility report",
     "Help",
   ]);
 
@@ -550,7 +553,7 @@ test("Review Focus 4, real input: a real click switches theme with the pair pane
   await expect(repDialog).toBeVisible();
 });
 
-test("the skip link is the first focusable element and lands focus in the main area", async ({
+test("the skip link is the first focusable element and lands focus in the lesson column", async ({
   page,
 }) => {
   // upgma-fails has no predict prompts, so nothing re-parks focus on
@@ -568,8 +571,62 @@ test("the skip link is the first focusable element and lands focus in the main a
   const focused = await page.evaluate(
     () => document.activeElement?.id ?? "",
   );
-  expect(focused).toBe("main-content");
+  expect(focused).toBe("lesson-content");
 });
+
+for (const viewport of [
+  { width: 1920, height: 1080 },
+  { width: 768, height: 1024 },
+] as const) {
+  test(`the skip link enters the nj-basics lesson column at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/?lesson=nj-basics");
+    await waitForApp(page);
+
+    await page.keyboard.press("Tab");
+    const firstTab = await page.evaluate(() => {
+      const active = document.activeElement;
+      return {
+        tag: active?.tagName ?? "",
+        id: active?.id ?? "",
+        role: active?.getAttribute("role"),
+        label: active?.getAttribute("aria-label"),
+        className: active?.getAttribute("class") ?? "",
+        text: active?.textContent?.trim().slice(0, 80) ?? "",
+      };
+    });
+    const skip = page.locator(".skip-link");
+    await expect(
+      skip,
+      `the first Tab reaches the skip link (actual: ${JSON.stringify(firstTab)})`,
+    ).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".col-center")).toBeFocused();
+
+    await page.keyboard.press("Tab");
+    const target = await page.evaluate(() => {
+      const active = document.activeElement;
+      const lesson = document.querySelector(".col-center");
+      const controls = document.querySelector(".col-controls");
+      return {
+        insideLesson:
+          active !== null && lesson !== null && lesson.contains(active),
+        insideControls:
+          active !== null && controls !== null && controls.contains(active),
+        role: active?.getAttribute("role"),
+        label: active?.getAttribute("aria-label"),
+        className: active?.getAttribute("class") ?? "",
+      };
+    });
+    expect(
+      target,
+      `the next Tab lands inside the lesson column, not Controls (${target.role ?? target.className}: ${target.label ?? ""})`,
+    ).toMatchObject({ insideLesson: true, insideControls: false });
+  });
+}
 
 test("prefers-reduced-motion zeroes transitions and play mode still steps", async ({
   page,

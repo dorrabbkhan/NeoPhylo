@@ -5,11 +5,11 @@
 // accent tint. Breakpoint inventories pin the §16.2 layout:
 //   wide   ≥1280  Lessons, Library, Labs, Reading trees, Guides |
 //                 Dark mode, Presenter mode — plus the mode pill.
-//   medium 1024–1279  Library stays direct; Labs, Reading trees and
-//                 the two guides move to the compact More menu;
-//                 Settings stays a direct button (the drawer holds
-//                 the tour there).
-//   narrow  768–1023  the More menu keeps all nine secondary items;
+//   medium 1024–1279  Library stays direct; Labs, Reading trees,
+//                 the two guides and the accessibility report move to
+//                 the compact More menu; Settings stays a direct button
+//                 (the drawer holds the tour there).
+//   narrow  768–1023  the More menu keeps all ten secondary items;
 //                 Settings direct.
 //   compact <768   wordmark, title and one Menu button; the phone
 //                 sheet carries every destination AND the Lesson |
@@ -148,7 +148,7 @@ test("the current page's tray item keeps its label and aria-current", async ({
   expect(bg, "the current item carries the accent tint").not.toBe(labBg);
 });
 
-test("medium's compact More menu holds the four overflow items and nothing else", async ({
+test("medium's compact More menu holds the overflow items and nothing else", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1100, height: 800 });
@@ -163,10 +163,11 @@ test("medium's compact More menu holds the four overflow items and nothing else"
     "Coming from MEGA?",
     "Labs",
     "Reading trees",
+    "Accessibility report",
   ]);
 });
 
-test("narrow's More menu keeps all nine secondary items", async ({
+test("narrow's More menu keeps all ten secondary items", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 800, height: 900 });
@@ -184,6 +185,7 @@ test("narrow's More menu keeps all nine secondary items", async ({
     "Take the tour",
     "Licenses",
     "Source code",
+    "Accessibility report",
     "Help",
   ]);
 });
@@ -228,6 +230,7 @@ test("compact: the header is wordmark, title and Menu; the sheet carries the res
     "Take the tour",
     "Licenses",
     "Source code",
+    "Accessibility report",
     "Help",
   ]);
   // The in-place controls: the Mode row (M2 — the only <768 mode
@@ -683,6 +686,7 @@ test("awkward widths", async ({ browser }) => {
       "Coming from MEGA?",
       "Labs",
       "Reading trees",
+      "Accessibility report",
     ]);
     await context.close();
   }

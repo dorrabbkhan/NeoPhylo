@@ -10837,6 +10837,7 @@ were regenerated in the pinned image — no other baseline changed.
   numbers guard gains a narrow allowance for the owner-required software
   version string "Moodle 4.5" (a version fact, not lesson data).
   `docs/decisions.md` itself is the required deviation record.
+
 - **Wording pinned to shipped behaviour:** the guide describes the Grade
   page's coarse `checksum` flag as covering submissions that cannot be
   decoded or graded as valid codes (the web pipeline uses that one flag
@@ -10846,3 +10847,47 @@ were regenerated in the pinned image — no other baseline changed.
   says to reload after the first visit because the service worker does
   not control the first load; opening the exact assignment link is a
   rehearsal step, not an extra cache requirement.
+
+## v1.5 Task 13 — Accessibility audit and ACR
+
+- **Files outside the literal Files block:** `web/e2e/a11y.spec.ts` (Step 2
+  requires the new axe routes and the conductor notes require the automated
+  keyboard pass), `web/src/design/buttons.css` (the dark-theme primary-button
+  contrast fix named by the axe audit), `web/src/views/assignment/AssignmentStart.tsx`
+  (the WCAG 1.3.5 email-purpose fix), `web/src/views/MatrixHeatmap.tsx` and
+  `web/src/views/MatrixHeatmap.test.tsx` (the Firefox keyboard-focus visibility
+  fix and its unit pin), `web/src/views/Header.tsx` (the breakpoint inventory
+  comment), `web/src/views/MoreMenu.tsx`,
+  `web/src/views/MoreMenu.test.tsx`, `web/src/views/nav/PhoneMenuSheet.tsx` and
+  `web/src/views/nav/PhoneMenuSheet.test.tsx` (navigation-scope additions that
+  keep the accessibility report reachable below the wide footer width — not
+  fixes for axe violations — and their unit inventory pins),
+  `web/e2e/header-nav.spec.ts` and
+  `web/e2e/sheets.spec.ts` (the same inventory's e2e pins),
+  `web/e2e/library-card-order.spec.ts` (the owner screen-reader
+  session's card-order pin), and `web/src/index.css` (the footer links'
+  coarse-pointer minimum size). `web/src/views/App.tsx`,
+  `web/src/views/guide/GuidePage.tsx` and `web/src/views/guide/guide.css`
+  are the task-named site-footer and guide changes.
+  `docs/decisions.md` itself is the required deviation record.
+- **Deviation (fix round 2):** the task note says to link the ACR from the
+  footer. At 1024–1279 px that extra footer link wrapped the stepper onto a
+  second row and covered content, so the footer link is wide-only (≥1280 px);
+  the same destination rides in the medium More menu at 1024–1279 px. The
+  narrow More menu and phone sheet entries already cover smaller widths. This
+  is the conductor-approved navigation-scope placement, keeping the report
+  reachable at every width while preserving the footer height main had.
+- **Screen-reader scope:** the owner's manual session is in progress — Walks
+  1–3 are covered and later walks remain pending. The Walk 1 skip-link fix is
+  recorded in `docs/accessibility/audit-log.md`: `web/src/views/Header.tsx`
+  now targets the `lesson-content` centre column in `web/src/views/App.tsx`,
+  and the initial gated-position focus rescue now matches its existing in-code
+  contract (a gated initial position leaves the document-level Tab start
+  alone) so the first Tab can reach that link. `web/e2e/sheets.spec.ts`
+  carries the required Chromium/Firefox/WebKit pins at 1920×1080 and 768×1024.
+  The Walk 1 Tab-order and Walk 3 browse-order reports were script corrections
+  only, and Walk 2 passed with a live-region note. Walk 3's card-tag finding
+  fixes the shared card renderer in `web/src/views/library/LibraryPage.tsx`
+  with visual order preserved by `web/src/views/library/library.css`;
+  `web/e2e/library-card-order.spec.ts` pins both the DOM order and the visual
+  placement on Chromium, Firefox and WebKit.

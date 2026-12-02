@@ -21,6 +21,8 @@ import type { ReactNode } from "react";
 
 import guideSource from "../../../../docs/instructor-guide.md?raw";
 
+import { REPO_URL } from "../../config";
+
 import { mdBlocks, parseInternalHref, planItemHrefs } from "../../links";
 import { Wordmark } from "../Wordmark";
 import { LabPrintStyles } from "../labs/LabPrintStyles";
@@ -160,6 +162,15 @@ export function GuidePage() {
             {intro.map((b, i) => guideBlock(b, "guide-intro", i))}
           </div>
         )}
+        <div className="guide-accessibility-wrap">
+          <p className="guide-accessibility">
+            The draft{" "}
+            <a href={`${REPO_URL}/blob/main/docs/accessibility/ACR-v1.5.md`}>
+              Accessibility Conformance Report for NeoPhylo v1.5
+            </a>{" "}
+            is available.
+          </p>
+        </div>
         {sections.map((s) => (
           <section key={s.id} aria-labelledby={`${s.id}-h`}>
             <div className="lab-md guide-md">
