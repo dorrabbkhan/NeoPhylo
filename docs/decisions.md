@@ -10894,8 +10894,8 @@ were regenerated in the pinned image — no other baseline changed.
 
 ## v1.5 Task 13 follow-up — accessibility-tree tests for the screen-reader walks
 
-- **Why the walk tests exist:** the owner's NVDA session reaches each walk of
-  `docs/accessibility/sr-script.md` once, by hand; regressions between
+- **Why the walk tests exist:** the owner's NVDA session will reach each walk
+  of `docs/accessibility/sr-script.md` once, by hand; regressions between
   sessions would go unnoticed. `web/e2e/sr-walks.spec.ts` (with
   `web/e2e/sr-walks.helpers.ts`) mirrors all sixteen walks as Playwright
   tests so every walk runs in CI on Chromium, Firefox and WebKit. A later

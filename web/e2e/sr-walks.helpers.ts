@@ -79,6 +79,19 @@ export async function expectFocusInside(container: Locator): Promise<void> {
     .toBe(true);
 }
 
+/** Assert that DOM focus has fallen back to the document body. Divergence
+ * steps use this to pin the actual focus loss instead of letting later Tab
+ * assertions depend on it silently. */
+export async function expectDocumentBodyFocus(scope: WalkScope): Promise<void> {
+  await expect
+    .poll(async () =>
+      scope
+        .locator("body")
+        .evaluate((body) => body.ownerDocument.activeElement === body),
+    )
+    .toBe(true);
+}
+
 export type SnapshotNeedle = string | RegExp;
 
 /**
@@ -151,7 +164,9 @@ export async function typeAndStart(
 export async function expectCompletionCode(scope: WalkScope): Promise<void> {
   const complete = scope.getByRole("region", { name: "Assignment complete" });
   await expect(complete).toBeVisible();
-  await expect(complete.locator("code").first()).toHaveText(/^NP1-/);
+  await expect(complete.locator("code").first()).toHaveText(
+    /^NP1(?:-[0-9A-Z]{5}){6,}(?:-[0-9A-Z]{1,4})?$/,
+  );
 }
 
 /** Focus the matrix through whatever non-matrix teaching figures precede it

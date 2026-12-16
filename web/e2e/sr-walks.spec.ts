@@ -15,6 +15,7 @@ import {
   expectAriaOrder,
   expectAriaRadioState,
   expectCompletionCode,
+  expectDocumentBodyFocus,
   expectFocused,
   expectFocusInside,
   expectNativeRadioState,
@@ -158,6 +159,9 @@ test.describe("Walk 1 — Lesson", () => {
     await page.keyboard.press("Tab");
     await tabTo(page, next, 8);
     const stepper = page.getByRole("group", { name: "Trace stepper" });
+    await expect(
+      stepper.getByRole("button", { name: "Previous step" }),
+    ).toBeVisible();
     await expect(stepper.getByRole("button", { name: "Play" })).toBeVisible();
     await expect(next).toBeEnabled();
     await page.keyboard.press("Enter");
@@ -424,8 +428,22 @@ test.describe("Walk 4 — Labs", () => {
     ).toBeVisible({ timeout: 30_000 });
 
     // Walk 4 step 5
+    // DIVERGENCE: see PR description — after the lab-page navigation the
+    // first two forward Tab stops are Back to NeoPhylo and Labs; Load this
+    // lab is the third stop, not the first. The exact sequence is pinned so
+    // no multi-Tab search hides the mismatch.
     const loadLab = page.getByRole("link", { name: "Load this lab" });
-    await tabTo(page, loadLab, 8);
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Back to NeoPhylo" }),
+      "Back to NeoPhylo",
+    );
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.locator(".lab-page-head").getByRole("link", { name: "Labs" }),
+      "Labs",
+    );
+    await page.keyboard.press("Tab");
     await expectFocused(loadLab, "Load this lab");
 
     // Walk 4 step 6
@@ -484,13 +502,28 @@ test.describe("Walk 5 — Instructor guide", () => {
     );
 
     // Walk 5 step 2
-    const library = page.locator(".guide-nav-links").getByRole("link", { name: "Library" });
-    await tabTo(page, library, 5);
+    // DIVERGENCE: see PR description — pressed exactly once from the
+    // document's initial focus position, Tab reaches Back to NeoPhylo;
+    // Library is the second stop. The exact sequence is pinned rather than
+    // inferred through a multi-Tab search; Playwright has no browse-mode cursor
+    // to continue from.
+    const library = page
+      .locator(".guide-nav-links")
+      .getByRole("link", { name: "Library" });
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Back to NeoPhylo" }),
+      "Back to NeoPhylo",
+    );
+    await page.keyboard.press("Tab");
     await expectFocused(library, "Library");
 
     // Walk 5 step 3
     await page.keyboard.press("Tab");
-    await expectFocused(page.locator(".guide-nav-links").getByRole("link", { name: "Labs" }), "Labs");
+    await expectFocused(
+      page.locator(".guide-nav-links").getByRole("link", { name: "Labs" }),
+      "Labs",
+    );
 
     // Walk 5 step 4
     await page.keyboard.press("Tab");
@@ -570,6 +603,11 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
     );
 
     // Walk 6 step 2
+    // DIVERGENCE: see PR description — pressed exactly once from the
+    // document's initial focus position, Tab reaches Back to NeoPhylo; the
+    // checked Assignment radio is the second stop. The exact sequence is
+    // pinned rather than inferred through a multi-Tab search; Playwright has
+    // no browse-mode cursor to continue from.
     const making = page.getByRole("group", {
       name: "What are you making?",
     });
@@ -578,7 +616,12 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
       name: "Assignment",
       exact: true,
     });
-    await tabTo(page, assignment, 8);
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Back to NeoPhylo" }),
+      "Back to NeoPhylo",
+    );
+    await page.keyboard.press("Tab");
     await expectFocused(assignment, "Assignment");
     await expectNativeRadioState(making, [
       ["Distance exercise", false],
@@ -723,20 +766,22 @@ test.describe("Walk 7 — Reading area", () => {
     await expectFocused(root, rootName);
 
     // Walk 7 step 4
-    const focusedItem = page.locator('[role="treeitem"]:focus');
+    const shark = page.getByRole("treeitem", { name: "tip shark" });
+    const terrestrial = page.getByRole("treeitem", {
+      name: "the node joining cat, chimp, dog, frog, human, salmon",
+      exact: true,
+    });
     await page.keyboard.press("ArrowRight");
-    await expect(focusedItem).toHaveCount(1);
-    const childName = await focusedItem.getAttribute("aria-label");
-    expect(childName).not.toBe(rootName);
-    expect(childName).toMatch(/^(tip|the node joining)/);
+    await expectFocused(shark, "tip shark");
     await page.keyboard.press("ArrowLeft");
     await expectFocused(root, rootName);
     await page.keyboard.press("ArrowRight");
+    await expectFocused(shark, "tip shark");
     await page.keyboard.press("ArrowDown");
-    await expect(focusedItem).toHaveCount(1);
-    const siblingName = await focusedItem.getAttribute("aria-label");
-    expect(siblingName).not.toBe(childName);
-    expect(siblingName).toMatch(/^(tip|the node joining)/);
+    await expectFocused(
+      terrestrial,
+      "the node joining cat, chimp, dog, frog, human, salmon",
+    );
     await page.keyboard.press("ArrowLeft");
     await expectFocused(root, rootName);
 
@@ -766,6 +811,17 @@ test.describe("Walk 7 — Reading area", () => {
       [/An unnamed node contains:/, /shark/, /salmon/, /frog/],
       "Walk 7 step 8 tree text alternative",
     );
+    const describedTips = asText.locator(".rt-desc-tip");
+    await expect(describedTips).toHaveCount(7);
+    await expect(describedTips).toHaveText([
+      "shark",
+      "salmon",
+      "frog",
+      "cat",
+      "dog",
+      "human",
+      "chimp",
+    ]);
 
     // Walk 7 step 9
     await page.keyboard.press("Tab");
@@ -845,10 +901,15 @@ test.describe("Walk 8 — Assignment start → Finish, practice mode", () => {
     await expectFocused(start, "Start");
 
     // Walk 8 step 6
+    // DIVERGENCE: see PR description — Start unmounts the focused button
+    // without moving focus into the working view; focus falls back to body,
+    // so the heading and progress are present but nothing is announced by
+    // focus. Later keyboard steps continue from this pinned body fallback.
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
+    await expectDocumentBodyFocus(page);
     await expect(
       page.getByRole("heading", { level: 1, name: "Homework: NJ by hand" }),
     ).toBeVisible();
@@ -861,6 +922,8 @@ test.describe("Walk 8 — Assignment start → Finish, practice mode", () => {
     // with no focusable element; Tab never lands on or announces it.
 
     // Walk 8 step 8
+    // This "Tab into" step deliberately starts at the body fallback pinned
+    // in step 6; it is not evidence that the working view took focus.
     await tabIntoMatrix(page, page);
     const focusedCell = page.locator('[role="gridcell"]:focus');
     await expect(focusedCell).toHaveAccessibleName(
@@ -953,10 +1016,15 @@ test.describe("Walk 9 — Assignment start → Finish, test mode", () => {
     await expectFocused(start, "Start");
 
     // Walk 9 step 6
+    // DIVERGENCE: see PR description — Start unmounts the focused button
+    // without moving focus into the working view; focus falls back to body,
+    // so the heading and progress are present but nothing is announced by
+    // focus. Later keyboard steps continue from this pinned body fallback.
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
+    await expectDocumentBodyFocus(page);
     await expect(
       page.getByRole("heading", { level: 1, name: "Homework: NJ by hand" }),
     ).toBeVisible();
@@ -969,6 +1037,8 @@ test.describe("Walk 9 — Assignment start → Finish, test mode", () => {
     // with no focusable element; Tab never lands on or announces it.
 
     // Walk 9 step 8
+    // This "Tab into" step deliberately starts at the body fallback pinned
+    // in step 6; it is not evidence that the working view took focus.
     await tabIntoMatrix(page, page);
     const focusedCell = page.locator('[role="gridcell"]:focus');
     await expect(focusedCell).toHaveAccessibleName(
@@ -1057,9 +1127,14 @@ test.describe("Walk 10 — Embed mode with ?embed", () => {
     );
 
     // Walk 10 step 5
+    // DIVERGENCE: see PR description — Start unmounts the focused button
+    // without moving focus into the embedded working view; focus falls back
+    // to body. The exact single-Tab stops below are measured from this
+    // pinned body fallback, not from an announced working view.
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
+    await expectDocumentBodyFocus(page);
     await expect(page.locator("header.app-header")).toHaveCount(0);
     await expect(
       page.getByRole("heading", { level: 1, name: "Homework: NJ by hand" }),
@@ -1127,10 +1202,16 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
     await expectFocused(start, "Start");
 
     // Walk 11 step 4
+    // DIVERGENCE: see PR description — Start unmounts the focused button
+    // inside the frame without moving focus into the embedded working view;
+    // focus falls back to the frame's body. The exact single-Tab stops below
+    // are measured from this pinned body fallback, not from an announced
+    // working view.
     await page.keyboard.press("Enter");
     await expect(frame.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
+    await expectDocumentBodyFocus(frame);
     await expect(frame.locator("header.app-header")).toHaveCount(0);
 
     // Walk 11 step 5
@@ -1277,16 +1358,13 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
     await expect(
       firstRow.getByRole("rowheader", { name: "ana.lopez@uni.example" }),
     ).toBeVisible();
-    await expectAriaOrder(
-      firstRow,
-      [
-        '- rowheader "ana.lopez@uni.example"',
-        '- cell "3 / 3"',
-        '- cell "none"',
-        /cell "first correct, final correct"/,
-      ],
-      "Walk 12 step 13 first result row",
-    );
+    await expect(firstRow.getByRole("cell")).toHaveText([
+      "3 / 3",
+      "none",
+      "first correct, final correct",
+      "first correct, final correct",
+      "none",
+    ]);
 
     // Walk 12 step 14
     await page.keyboard.press("Tab");
