@@ -195,6 +195,25 @@ describe("PhoneMenuSheet — the in-sheet sub-lists (conductor's call)", () => {
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Guides" })).toBeTruthy();
   });
+
+  it("Back moves focus to the tile that opened the subview, where Escape closes", () => {
+    const { onClose } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Guides" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    const guides = screen.getByRole("button", { name: "Guides" });
+    expect(document.activeElement).toBe(guides);
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Back from Lessons moves focus to the Lessons tile", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Lessons" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Lessons" }),
+    );
+  });
 });
 
 describe("PhoneMenuSheet — the Mode row (M2)", () => {

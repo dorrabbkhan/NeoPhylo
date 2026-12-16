@@ -174,6 +174,8 @@ export function AssignmentStart({ embed }: { embed: boolean }) {
   );
   const workRef = useRef<Work | null>(null);
   const keyRef = useRef<string | null>(null);
+  const workingHeadingRef = useRef<HTMLHeadingElement>(null);
+  const previousTitleRef = useRef(document.title);
 
   const work =
     page.status === "working" || page.status === "finished"
@@ -183,6 +185,23 @@ export function AssignmentStart({ embed }: { embed: boolean }) {
     page.status === "start"
       ? page.resolved.assignment
       : work?.resolved.assignment ?? null;
+  const assignmentTitle = assignment?.title ?? null;
+
+  useEffect(() => {
+    if (assignmentTitle !== null) {
+      document.title = `${assignmentTitle} — NeoPhylo`;
+    }
+  }, [assignmentTitle]);
+  useEffect(
+    () => () => {
+      document.title = previousTitleRef.current;
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (page.status === "working") workingHeadingRef.current?.focus();
+  }, [page.status]);
 
   /** Start (or resume) the flow for `studentId`: builds the variant
    *  and loads any stored progress under the normalised key. A
@@ -770,7 +789,9 @@ export function AssignmentStart({ embed }: { embed: boolean }) {
     <div className="assess-page" data-embed={embedMode || undefined}>
       <header className="assess-bar">
         <div className="assess-bar-main">
-          <h1>{a.title}</h1>
+          <h1 ref={workingHeadingRef} tabIndex={-1}>
+            {a.title}
+          </h1>
           <p className="assess-progress">
             {a.mode === "practice" ? "Practice" : "Test"} ·{" "}
             {flow !== null ? answeredCount(flow) : 0} of{" "}

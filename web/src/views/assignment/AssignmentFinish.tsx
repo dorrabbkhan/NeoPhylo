@@ -4,7 +4,7 @@
 // see only that their answers were recorded), and the storage
 // notice when progress can't be persisted.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { GradeResult } from "../../engine/generated/GradeResult";
 import type { Mode } from "../../engine/generated/Mode";
@@ -31,6 +31,12 @@ export function AssignmentFinish({
   storageOk,
 }: AssignmentFinishProps) {
   const [copied, setCopied] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(code);
@@ -41,7 +47,9 @@ export function AssignmentFinish({
   };
   return (
     <section className="assess-finish" aria-label="Assignment complete">
-      <h2>Assignment complete</h2>
+      <h2 ref={headingRef} tabIndex={-1}>
+        Assignment complete
+      </h2>
       <p>
         {mode === "practice" && grade !== null
           ? `Score: ${grade.score} of ${grade.max}`

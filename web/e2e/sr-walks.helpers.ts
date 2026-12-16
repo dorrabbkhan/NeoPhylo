@@ -79,19 +79,6 @@ export async function expectFocusInside(container: Locator): Promise<void> {
     .toBe(true);
 }
 
-/** Assert that DOM focus has fallen back to the document body. Divergence
- * steps use this to pin the actual focus loss instead of letting later Tab
- * assertions depend on it silently. */
-export async function expectDocumentBodyFocus(scope: WalkScope): Promise<void> {
-  await expect
-    .poll(async () =>
-      scope
-        .locator("body")
-        .evaluate((body) => body.ownerDocument.activeElement === body),
-    )
-    .toBe(true);
-}
-
 export type SnapshotNeedle = string | RegExp;
 
 /**
@@ -145,19 +132,6 @@ export async function expectNativeRadioState(
     if (checked) await expect(radio).toBeChecked();
     else await expect(radio).not.toBeChecked();
   }
-}
-
-/** Type an id and start an assignment, using only keyboard input once the
- * caller has focused the id field. */
-export async function typeAndStart(
-  page: Page,
-  start: Locator,
-  studentId: string,
-): Promise<void> {
-  await page.keyboard.type(studentId);
-  await page.keyboard.press("Tab");
-  await expectFocused(start, "Start");
-  await page.keyboard.press("Enter");
 }
 
 /** The common end state of a completed assignment. */
