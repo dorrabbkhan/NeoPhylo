@@ -296,7 +296,11 @@
 .phone-sheet-tile:focus-visible {
   background: var(--color-accent-bg);
   color: var(--color-accent-contrast);
-  outline: none;
+}
+
+.phone-sheet-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 /* The current destination keeps the tray's accent cue. */
@@ -363,7 +367,11 @@
 .phone-sheet-pick:hover,
 .phone-sheet-pick:focus-visible {
   background: var(--color-accent-bg);
-  outline: none;
+}
+
+.phone-sheet-pick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
 }
 
 .phone-sheet-pick[aria-current="page"] {

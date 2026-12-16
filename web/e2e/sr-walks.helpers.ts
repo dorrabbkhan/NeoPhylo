@@ -134,12 +134,33 @@ export async function expectNativeRadioState(
   }
 }
 
-/** The common end state of a completed assignment. */
-export async function expectCompletionCode(scope: WalkScope): Promise<void> {
+/** The completed assignment's browse-mode reading order. The focus
+ * announcement is only the heading; the score/recorded sentence, the
+ * copy instructions, the code row and the student line are separate
+ * following paragraphs in the accessibility tree. */
+export async function expectFinishReadingOrder(
+  scope: WalkScope,
+  mode: "practice" | "test",
+  label: string,
+): Promise<void> {
   const complete = scope.getByRole("region", { name: "Assignment complete" });
   await expect(complete).toBeVisible();
   await expect(complete.locator("code").first()).toHaveText(
     /^NP1(?:-[0-9A-Z]{5}){6,}(?:-[0-9A-Z]{1,4})?$/,
+  );
+  await expectAriaOrder(
+    complete,
+    [
+      /heading "Assignment complete" \[level=2\]/,
+      mode === "practice"
+        ? /paragraph: "Score: [0-9]+ of [0-9]+"/
+        : /paragraph: "?Your answers are recorded in the completion code\."?/,
+      'paragraph: "Copy this code and paste it where your instructor collects answers:"',
+      /code: NP1-[0-9A-Z-]+/,
+      'button "Copy code"',
+      /text: Recorded for/,
+    ],
+    label,
   );
 }
 

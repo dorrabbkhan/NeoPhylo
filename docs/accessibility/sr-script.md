@@ -157,9 +157,11 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | 7 | `Down through the working view` | mode and progress (“Practice · 0 of 2 graded tasks answered”), text “Graded task” and task instructions are read; the graded-task card is not a Tab stop |
 | 8 | `Tab into matrix` | gridcell names two taxa and value; arrows move |
 | 9 | `Tab` through the workspace, then continue after the page order wraps | buttons “Concept” and “Math”, footer links “Source code (AGPL-3.0)”, “Licenses” and “Accessibility report”, then button “Finish”; disabled stepper controls are skipped while forward travel is gated |
-| 10 | `Enter` | focus moves to heading level 2 “Assignment complete”; score such as “Score: 0 of 3” is read |
-| 11 | `Down` | completion code NP1-… is readable text |
-| 12 | `Tab` | button “Copy code” |
+| 10 | `Enter` | focus moves to heading level 2 “Assignment complete” |
+| 11 | `Down` | score such as “Score: 0 of 3” is read |
+| 12 | `Down` | instruction “Copy this code and paste it where your instructor collects answers:” is read |
+| 13 | `Down` | completion code NP1-… is readable text |
+| 14 | `Tab` | button “Copy code” |
 
 ## Walk 9 — Assignment start → Finish, test mode
 
@@ -177,9 +179,11 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | 7 | `Down through the working view` | mode and progress (“Test · 0 of 2 graded tasks answered”), text “Graded task” and task instructions are read; the graded-task card is not a Tab stop |
 | 8 | `Tab into matrix` | gridcell names two taxa and value; arrows move |
 | 9 | `Tab` through the workspace, then continue after the page order wraps | buttons “Concept” and “Math”, footer links “Source code (AGPL-3.0)”, “Licenses” and “Accessibility report”, then button “Finish”; disabled stepper controls are skipped while forward travel is gated |
-| 10 | `Enter` | focus moves to heading level 2 “Assignment complete”; “Your answers are recorded in the completion code” is read |
-| 11 | `Down` | completion code NP1-… is readable text |
-| 12 | `Tab` | button “Copy code” |
+| 10 | `Enter` | focus moves to heading level 2 “Assignment complete” |
+| 11 | `Down` | “Your answers are recorded in the completion code” is read |
+| 12 | `Down` | instruction “Copy this code and paste it where your instructor collects answers:” is read |
+| 13 | `Down` | completion code NP1-… is readable text |
+| 14 | `Tab` | button “Copy code” |
 
 ## Walk 10 — Embed mode with ?embed
 
@@ -200,17 +204,21 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 ## Walk 11 — Assignment inside an iframe
 
 **Open:** `/?embed#a=N4IgbiBcCMA0IEMDOSCWBzAdgWwKaYBcpQkBjAC12wQH0xcAnNAe0yjhAGtVMATKRCgw58ReKn6QQAI1TNoABmgBaTACtl5AO7QQ8AqgIAbXAIASzPFuYNOkAAQA5AFL3pAT3vkEfPSB5IBAwArqQGrEgCAOo2nPYE5AzMwejk8ZT2aswB9j68uZhIWozpuPboDAi8uPkEyJxIAHT2AArIBGUJZaTM1fY8BMyl9gCyzL0m9gCOwagAXo1+PYSixCC4AB6MpKhIppAkFFS09ExybJAArOKSIOrK0siopJH6hibmzFpOuBjk0jZlM5spgeOh7NZbK8QEhgthqAx3AIAModAAO6SSKTSjl+qQBDCBILBDjRDBqzwI9lwCAomRBsFKmAhCAIdK68XJZWQe2w0hMi3geDqa2Y0jUuDCqHokUgAG0QC1ybxKRDyM80miEKgGD8-gSiTwwfScqzqbS0oFcGi-ABRDZooza5nkL7DACK9jINm6PjcNKpHKQ1CMJkC9hVgR8pFM8AASjT8gh7AAzI1ISj5Fyc3Dc9DO8OGJCc4KdLkgAC6Qp4wQ6soATAp4CZ6EYBAMkn4ydaEOSkDQUzYoAreJgqrsCKo8f8hxWAL7wBBGNHeaS4IhSUcIPy8Vnbg5cHi3NDYYJOjr8fQhXA0IK5gQACgfAEFIApGnAAEJvj+XACUP5wA+ADCgH1rAAAiP4KAAHAB77QNcD62oBsAAGI-vW8GNAo-4ANx+CeazYL0uBtlIzjAQAbAAnH4JiYOgCTsAorHwHsNRQAALPWc4LiA5Ipow+AxmsmC4FozycI+L6od+CH-qhIFgZB0FwYBSEoQh6GYdhuF-gR8DcL4UhBKWID8T4S7uGgsqgD0DDklKrACJRtF+MKrq3C4FnNswpCcJx8owqg2CNCR1RtouY5GDZuyNA5TnhGw0XWbZ4Xrl5lbwGSlhogQspyqArI0FaNowPo7hovsIDdiqYQ0FqOpLKwMb5QIuL6oCwJGoxXp1AwBWpkk2DDJGdSYDG9jUEEqAbM0UTquy1jxAgGzJlkPCpjqgQAPytFJuT2DGob9MyHIzQwc2MjYx1GIdBArSYCAymdR13rggogDN5Ada4m2FMMTW6tgRqg3Mxrug+qCwGof72AAvPYD6YIASERYQA7bw0Ow-DqP2HGNCoPY+OE2ozQAKp7MMEETtGuAAPSekUhjskMHH2J6KpJbF9iACgEwzBkuYZUswKYpsoKoIOgrBLvYYBLqWEIBIsC7FQQpXolAADMlXVQIdWUo12oMC1k3WhuIBockuqkEYwRWkw9jktQPAOMEcD2ME4H2LaBT5GhC1LZqJsmoD4kbAQ+0ACoZB02D5caPhFCUuzDHbzB7OGwP8-0xaGLtHmsr9UhQzDcOI8jaOY9j5d4wTRMkw3ahesE0hBLSQ00nSdsOx0DAAOTFi9jDS2UKqnOgImffYz72DnGfU4M5p0swXS236gSoKdRiZ50QzJjnWiutTeB8oww-kqmvbDZY1KnO4CTGmRexfeS9BLgIHv+179a5Ffi9cCBEZNIWsTh-ogmLH7PI9gMKlE8L2bou9qbknPNKfeXg3Qphvt3NIacUwjXvowR+6o+ov0+r5dWmtrRQGuCAAgVUaqYDXrGEAyw2qW1jmWXMedjp5RMB0BwcY0KVybF6IYuAH7lCxGiY0W0ORmW4WULQyBnaSmYKcGoX0foCGEXw4IhBixIEdEWeefZRBvVYEotwYDmGBgyGvSgDBmjRxWgYpILD8hUWUHUDYrAcxAOOn6FU4sSj+LNCRcM9YMYPioqjbW8MkZUS9CYgqqt5z8QkI1Ea7UDxOjXOREAtpXZGFyLwXgfZoQhA+KZK62AaC72KKbfiEUapkk7s8VhCsrqsnOFARR+h6iFVAHUJA0kDzGVuIbBqwNCJaxgPxNEIICrsDVvQ+oaxJkCEwHCRgzw5k0MgOBEAMwfAGAYQIKYdBFasKSDUthJ98C+Vqsshsc4MlAA`
-Use the `?embed` URL as the iframe `src` in the LMS or in a local test iframe. This covers both the explicit parameter and the framed auto-detect path.
+Use the `?embed` URL as the iframe `src` in the LMS or in a local test iframe. The embedding page owns the iframe element and should give it `title="Homework: NJ by hand"`; NeoPhylo cannot set that attribute from inside the frame. This covers both the explicit parameter and the framed auto-detect path.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | frame boundary announces the embedded assignment page/title “Homework: NJ by hand — NeoPhylo” |
+| 1 | `Down` | frame boundary reads the embedding page's iframe title (“Homework: NJ by hand” here), set by the LMS rather than NeoPhylo and unnamed if the LMS sets none; the embedded document title is “Homework: NJ by hand — NeoPhylo” |
 | 2 | `Tab into frame` | edit “Email address” |
 | 3 | `Type sr.iframe@example.edu`, then `Tab` | button “Start” |
 | 4 | `Enter` | embedded working view opens inside frame; focus moves to heading level 1 “Homework: NJ by hand” |
 | 5 | `Tab` | link “Open in a new tab” |
 | 6 | `Tab` | button “Finish” |
-| 7 | `Enter`, then `Down`, then `Tab` | focus moves to heading level 2 “Assignment complete”; the NP1-… code is readable and button “Copy code” is reached |
+| 7 | `Enter` | focus moves to heading level 2 “Assignment complete” |
+| 8 | `Down` | score such as “Score: 0 of 3” is read |
+| 9 | `Down` | instruction “Copy this code and paste it where your instructor collects answers:” is read |
+| 10 | `Down` | completion code NP1-… is readable text |
+| 11 | `Tab` | button “Copy code” |
 
 ## Walk 12 — Grade page, CSV loading and results
 

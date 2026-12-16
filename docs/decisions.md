@@ -10948,10 +10948,17 @@ were regenerated in the pinned image — no other baseline changed.
   non-focusable card content, and the real Grade file-load status. The
   group-C behaviours (the absent lab/library card summaries and the
   CSV-only load-status filename wording) are unchanged in the application.
+- **Phone-sheet focus visibility repair (review fix round):** the Lessons/
+  Guides tiles and in-sheet picks keep their hover and current-page accent
+  backgrounds, but keyboard focus now also draws the standard token focus
+  outline. The current tile is therefore distinguishable from the same
+  tile when it owns keyboard focus after Back (WCAG 2.4.7).
 - **Files outside the literal Task 13 Files block:** `web/e2e/sr-walks.spec.ts`
   and `web/e2e/sr-walks.helpers.ts` (the owner-required conversion of the
   divergence pins into fixed-behaviour or corrected-script assertions,
   including removal of the helpers only those pins used),
+  `web/e2e/header-nav.spec.ts` (the independent cross-engine keyboard-focus
+  outline pin), `web/src/design/nav.css` (the token focus outline repair),
   `web/src/views/nav/PhoneMenuSheet.tsx` and
   `web/src/views/nav/PhoneMenuSheet.test.tsx` (the audit-named phone-sheet
   repair and its independent pin), `web/src/views/assignment/AssignmentStart.tsx`,

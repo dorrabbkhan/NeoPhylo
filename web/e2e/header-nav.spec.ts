@@ -22,6 +22,7 @@ import type { Locator, Page } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 
 import { waitForApp } from "./helpers";
+import { tabTo } from "./sr-walks.helpers";
 
 /** The item's label is visually collapsed: max-width 0 + opacity 0.
  * Polled — the 250 ms collapse slide reads mid-flight otherwise. */
@@ -54,6 +55,32 @@ async function expectLabelExpanded(item: Locator) {
       }),
     )
     .toBe(true);
+}
+
+/** WCAG 2.4.7: keyboard focus on a sheet control draws a visible
+ * outline even when the control already carries the current-page
+ * accent background. */
+async function expectVisibleFocusOutline(item: Locator, what: string) {
+  const outline = await item.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return {
+      focusVisible: el.matches(":focus-visible"),
+      style: s.outlineStyle,
+      width: s.outlineWidth,
+    };
+  });
+  expect(
+    outline.focusVisible,
+    `${what}: keyboard focus matches :focus-visible`,
+  ).toBe(true);
+  expect(
+    outline.style,
+    `${what}: focus outline style is visible`,
+  ).not.toBe("none");
+  expect(
+    Number.parseFloat(outline.width),
+    `${what}: focus outline width ${outline.width}`,
+  ).toBeGreaterThanOrEqual(2);
 }
 
 for (const bp of [
@@ -303,6 +330,73 @@ test("compact: the Lessons tile swaps to the in-sheet list; Back returns; a pick
   await sheet.getByRole("button", { name: "Reading trees" }).click();
   await expect(sheet).toHaveCount(0);
   await expect(page).toHaveURL(/\?library&type=reading/);
+});
+
+test("compact: keyboard focus on sheet tiles and picks has a visible outline", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/?lesson=nj-basics");
+  await waitForApp(page);
+
+  // Keep the whole path keyboard-driven: pointer activation would make
+  // the browser's :focus-visible heuristic meaningless for this pin.
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  await expect(menu).toBeFocused();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Menu" });
+  await expect(sheet).toBeVisible();
+
+  const lessonsTile = sheet.getByRole("button", {
+    name: "Lessons",
+    exact: true,
+  });
+  await page.keyboard.press("Tab");
+  await expect(lessonsTile).toBeFocused();
+  await page.keyboard.press("Enter");
+  const lessonsSheet = page.getByRole("dialog", { name: "Lessons" });
+  await expect(lessonsSheet).toBeVisible();
+  const back = lessonsSheet.getByRole("button", { name: "Back" });
+  await expect(back).toBeFocused();
+
+  // The picks had the same masked-focus defect. Firefox also puts the
+  // scrollable list container in its keyboard order, so reach the first
+  // pick by target rather than by a hard-coded number of Tab presses.
+  const firstPick = lessonsSheet.locator(".phone-sheet-pick").first();
+  await tabTo(page, firstPick, 8);
+  await expect(firstPick).not.toHaveAttribute("aria-current", "page");
+  await expectVisibleFocusOutline(firstPick, "non-current lesson pick");
+  await page.keyboard.press("Tab");
+  const currentPick = lessonsSheet.locator(
+    '.phone-sheet-pick[aria-current="page"]',
+  );
+  await expect(currentPick).toBeFocused();
+  await expectVisibleFocusOutline(currentPick, "current lesson pick");
+
+  // Continue forward through the trap until it wraps back to Back, then
+  // activate it. Back returns focus to the tile that opened the subview.
+  // Lessons is the current tile on this lesson page, so this is the case
+  // where the current-page accent background used to mask the indicator.
+  await tabTo(page, back, 20);
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeVisible();
+  await expect(lessonsTile).toBeFocused();
+  await expect(lessonsTile).toHaveAttribute("aria-current", "page");
+  await expectVisibleFocusOutline(lessonsTile, "current Lessons tile");
+
+  await page.keyboard.press("Tab");
+  const guidesTile = sheet.getByRole("button", {
+    name: "Guides",
+    exact: true,
+  });
+  await expect(guidesTile).toBeFocused();
+  await expect(guidesTile).not.toHaveAttribute("aria-current", "page");
+  await expectVisibleFocusOutline(guidesTile, "non-current Guides tile");
 });
 
 test("compact: the sheet's Mode, Dark and Presenter rows switch in place", async ({

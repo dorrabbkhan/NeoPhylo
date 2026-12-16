@@ -14,7 +14,7 @@ import { waitForApp } from "./helpers";
 import {
   expectAriaOrder,
   expectAriaRadioState,
-  expectCompletionCode,
+  expectFinishReadingOrder,
   expectFocused,
   expectFocusInside,
   expectNativeRadioState,
@@ -1003,13 +1003,16 @@ test.describe("Walk 8 — Assignment start → Finish, practice mode", () => {
     const complete = page.getByRole("region", {
       name: "Assignment complete",
     });
-    await expect(complete).toBeVisible();
     await expect(complete).toContainText(/Score: 0 of 3/);
 
-    // Walk 8 step 11
-    await expectCompletionCode(page);
+    // Walk 8 steps 11–13
+    await expectFinishReadingOrder(
+      page,
+      "practice",
+      "Walk 8 steps 11-13 finish reading order",
+    );
 
-    // Walk 8 step 12
+    // Walk 8 step 14
     const copy = page.getByRole("button", { name: "Copy code" });
     await page.keyboard.press("Tab");
     await expectFocused(copy, "Copy code");
@@ -1140,15 +1143,16 @@ test.describe("Walk 9 — Assignment start → Finish, test mode", () => {
       name: "Assignment complete",
     });
     await expect(complete).toBeVisible();
-    await expect(complete).toContainText(
-      /Your answers are recorded in the completion code/,
-    );
     await expect(complete).not.toContainText(/Score:/);
 
-    // Walk 9 step 11
-    await expectCompletionCode(page);
+    // Walk 9 steps 11–13
+    await expectFinishReadingOrder(
+      page,
+      "test",
+      "Walk 9 steps 11-13 finish reading order",
+    );
 
-    // Walk 9 step 12
+    // Walk 9 step 14
     const copy = page.getByRole("button", { name: "Copy code" });
     await page.keyboard.press("Tab");
     await expectFocused(copy, "Copy code");
@@ -1239,7 +1243,7 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
     // the script's explicit ?embed link, as the walk directs.
     await page.goto("/licenses.html");
     await page.setContent(
-      `<main><h1>local LMS</h1><iframe src="http://localhost:4173${EMBED_LINK}" style="width: 900px; height: 700px; border: 0"></iframe></main>`,
+      `<main><h1>local LMS</h1><iframe title="Homework: NJ by hand" src="http://localhost:4173${EMBED_LINK}" style="width: 900px; height: 700px; border: 0"></iframe></main>`,
     );
     const frame = page.frameLocator("iframe");
     await expect(
@@ -1249,7 +1253,16 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
       }),
     ).toBeVisible({ timeout: 30_000 });
 
-    // Walk 11 step 1
+    // Walk 11 step 1 — Playwright's YAML serializer leaves iframe names
+    // off the node, so pin the boundary's computed accessible name and
+    // its position in the outer tree separately.
+    const frameElement = page.locator("iframe");
+    await expect(frameElement).toHaveAccessibleName("Homework: NJ by hand");
+    await expectAriaOrder(
+      page.locator("main"),
+      [/heading "local LMS" \[level=1\]/, "- iframe"],
+      "Walk 11 step 1 frame boundary",
+    );
     await expect
       .poll(async () =>
         frame
@@ -1300,7 +1313,15 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
       frame.getByRole("heading", { name: "Assignment complete" }),
       "Assignment complete",
     );
-    await expectCompletionCode(frame);
+
+    // Walk 11 steps 8–10
+    await expectFinishReadingOrder(
+      frame,
+      "practice",
+      "Walk 11 steps 8-10 finish reading order",
+    );
+
+    // Walk 11 step 11
     await page.keyboard.press("Tab");
     await expectFocused(
       frame.getByRole("button", { name: "Copy code" }),
