@@ -75,6 +75,11 @@
   margin: 0;
 }
 
+.assess-bar h1[tabindex="-1"]:focus,
+.assess-finish h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .assess-progress {
   margin: 0;
   color: var(--color-text-muted);

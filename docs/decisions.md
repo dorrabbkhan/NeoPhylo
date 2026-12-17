@@ -10917,3 +10917,53 @@ were regenerated in the pinned image — no other baseline changed.
   code, the script itself, the audit log or the ACR change in this follow-up.
 - **Files outside the literal Files block:** none beyond the task-named
   `web/e2e/sr-walks.spec.ts`, `web/e2e/sr-walks.helpers.ts` and this entry.
+
+## v1.5 Task 13 follow-up — focus and title fixes, corrected SR script
+
+- **Owner decision (2026-12-16, option 1 on PR #201):** fix the group-A
+  application defects and correct the group-B screen-reader script in one
+  follow-up PR, while leaving the group-C application behaviour unchanged.
+  This branch is stacked on PR #201 until that walk-test PR merges.
+- **Phone-sheet focus repair:** opening a subview records the tile that
+  opened it. Back now returns focus to that tile (falling back to the first
+  tile), so Escape still reaches the sheet's own key handler and the
+  existing `Sheet` close path restores focus to the Menu button. The fix
+  is focus restoration only; no document-level key listener was added.
+- **Assignment focus repair:** entering the working view focuses the
+  assignment heading (`tabIndex={-1}`, the same non-interactive-target
+  pattern as `#lesson-content`), and Finish focuses the
+  "Assignment complete" heading. This applies to practice/test, `?embed`
+  and framed use. Those headings remain outside the sequential Tab order
+  and the next Tab continues from them in visual order; a scoped rule in
+  `assignment.css` suppresses only the browser's heuristic ring on those
+  `tabindex="-1"` heading targets, leaving every interactive control's
+  token-based focus ring unchanged.
+- **Assignment document title:** while any assignment route is mounted —
+  start, working, finish, embed or iframe — `document.title` is
+  `<assignment title> — NeoPhylo`; unmounting the assignment view restores
+  the title it replaced.
+- **Script corrections without product changes:** the screen-reader script
+  now names the measured Tab/Shift+Tab order, the menu button pattern
+  (Enter opens, arrows move, Escape closes), browse-mode reading for
+  non-focusable card content, and the real Grade file-load status. The
+  group-C behaviours (the absent lab/library card summaries and the
+  CSV-only load-status filename wording) are unchanged in the application.
+- **Phone-sheet focus visibility repair (review fix round):** the Lessons/
+  Guides tiles and in-sheet picks keep their hover and current-page accent
+  backgrounds, but keyboard focus now also draws the standard token focus
+  outline. The current tile is therefore distinguishable from the same
+  tile when it owns keyboard focus after Back (WCAG 2.4.7).
+- **Files outside the literal Task 13 Files block:** `web/e2e/sr-walks.spec.ts`
+  and `web/e2e/sr-walks.helpers.ts` (the owner-required conversion of the
+  divergence pins into fixed-behaviour or corrected-script assertions,
+  including removal of the helpers only those pins used),
+  `web/e2e/header-nav.spec.ts` (the independent cross-engine keyboard-focus
+  outline pin), `web/src/design/nav.css` (the token focus outline repair),
+  `web/src/views/nav/PhoneMenuSheet.tsx` and
+  `web/src/views/nav/PhoneMenuSheet.test.tsx` (the audit-named phone-sheet
+  repair and its independent pin), `web/src/views/assignment/AssignmentStart.tsx`,
+  `web/src/views/assignment/AssignmentStart.test.tsx`,
+  `web/src/views/assignment/AssignmentFinish.tsx` and
+  `web/src/views/assignment/assignment.css` (the audit-named assignment
+  repairs, their independent pins and the non-interactive heading ring
+  suppression). `docs/decisions.md` itself is the required deviation record.

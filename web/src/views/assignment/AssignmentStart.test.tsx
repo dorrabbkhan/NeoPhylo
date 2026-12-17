@@ -109,6 +109,49 @@ describe("assignment start page", () => {
   });
 });
 
+describe("assignment focus and document title", () => {
+  it("sets the document title in embedded start, work and finish views, then restores it", async () => {
+    const previous = document.title;
+    document.title = "NeoPhylo";
+    setLink(file("practice", [PAIR1]));
+    const { unmount } = render(<AssignmentStart embed={true} />);
+    await screen.findByRole("heading", { name: "Test assignment" });
+    expect(document.title).toBe("Test assignment — NeoPhylo");
+    fireEvent.change(idInput(), { target: { value: "sara" } });
+    fireEvent.click(startBtn());
+    await screen.findByRole("button", { name: "Finish" });
+    expect(document.title).toBe("Test assignment — NeoPhylo");
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    await screen.findByRole("heading", { name: "Assignment complete" });
+    expect(document.title).toBe("Test assignment — NeoPhylo");
+    unmount();
+    expect(document.title).toBe("NeoPhylo");
+    document.title = previous;
+  });
+
+  it("moves focus to the assignment heading when work starts", async () => {
+    await enter(file("practice", [PAIR1]), "sara");
+    await screen.findByRole("button", { name: "Finish" });
+    const heading = screen.getByRole("heading", {
+      level: 1,
+      name: "Test assignment",
+    });
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it("moves focus to the Assignment complete heading after Finish", async () => {
+    await enter(file("practice", [PAIR1]), "sara");
+    await screen.findByText(/Predict the pair/);
+    fireEvent.click(screen.getByRole("button", { name: "Finish" }));
+    const heading = await screen.findByRole("heading", {
+      name: "Assignment complete",
+    });
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    expect(document.activeElement).toBe(heading);
+  });
+});
+
 describe("practice mode — predict_pair gating", () => {
   it("gates Next until answered, checks wrong then right, commits on advance", async () => {
     await enter(file("practice", [PAIR1]), "sara");

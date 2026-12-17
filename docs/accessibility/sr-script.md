@@ -40,7 +40,7 @@ No comment is needed for passing steps.
 | 6 | `ArrowDown` twice, then `ArrowRight` three times | gridcell “C, D: 0.205” is focused; each move names its two taxa and value |
 | 7 | `Enter` | the answer verdict is read and “Next step” becomes enabled |
 | 8 | `Tab` from the matrix | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed; outside the matrix grid, `←`/`→` step the trace |
-| 9 | `Tab` | group “Trace stepper” with buttons “Previous step”, “Play” and “Next step” (visible label “Next”); press `Enter` on “Next step” and the new instruction and step count are readable |
+| 9 | `Tab` four times | button “Math” not pressed, then group “Trace stepper” buttons “Previous step”, “Play” and “Next step” in that order; press `Enter` on “Next step” and the new instruction and step count are readable |
 | 10 | `Down to each tree panel` | image “True tree” or “Inferred tree”; full SVG topology is not yet exposed (known gap) |
 
 ## Walk 2 — Sandbox
@@ -55,7 +55,7 @@ If the app opens in Sandbox already, skip the mode change.
 | 3 | `Tab to “Sandbox”`, then `Space` or `Enter` | radio “Sandbox” checked; sandbox controls appear (these are button-based radios; Tab, not arrows, moves between them); the explanation text may be read after the mode change because the live explanation panel updates |
 | 4 | `Tab to paste field` | text area “Paste sequences or a tree”, empty |
 | 5 | `Tab to Import` | button “Import” with correct enabled state |
-| 6 | `Tab to Gap treatment`, then arrows | group/fieldset “Gap treatment”; Pairwise, Complete or Partial deletion state is announced |
+| 6 | `Shift+Tab` five times, then arrows | moving back from “Import” passes text area “Paste sequences or a tree”, button “Weak-support example (DNA)”, button “Cytochrome c (protein)” and tab “Sequences or tree”, then reaches radio “Pairwise deletion” checked in group/fieldset “Gap treatment”; arrows move through Complete/Partial deletion states |
 | 7 | `Tab to Open dataset` | button “Open dataset…” |
 | 8 | `Enter` | dialog “Open dataset”; focus moves inside |
 | 9 | `Escape` | dialog closes; focus returns to “Open dataset…” |
@@ -69,7 +69,7 @@ If the app opens in Sandbox already, skip the mode change.
 | 1 | `Down ×3` | the three header links are read first, then heading level 1 “Library” |
 | 2 | `Tab through filters` | every type checkbox, the Level combo box and the ≤30-min checkbox has a name and checked/selected state |
 | 3 | `H` | heading level 3 named by the lesson/lab/set title; the title is text, not a link |
-| 4 | `Down` | tags (kind and level when present), minutes, chain when present, objectives and summary are readable |
+| 4 | `Down` | tags (kind and level when present), minutes, chain when present and objectives are readable |
 | 5 | `Tab through the first card's actions` | links in this relative order: “Open lesson” (or “Open lab”/“Open set”), “In-app worksheet” when present, “Paper worksheet” when present, “Answer key” when present, “Make an assignment” |
 | 6 | `Tab` | button “Copy assignment text”, expanded false |
 | 7 | `Tab to a lab settings disclosure` | disclosure summary “Settings (…)” with expanded or collapsed state |
@@ -82,9 +82,9 @@ If the app opens in Sandbox already, skip the mode change.
 |---:|---|---|
 | 1 | `Down ×3` | the three header links are read first, then heading level 1 “Labs” |
 | 2 | `H` | heading level 3 named by the lab title; the title is text, not a link |
-| 3 | `Down` | tags (kind and level when present), minutes, the chain as code text, objectives and summary are readable |
+| 3 | `Down` | tags (kind and level when present), minutes, the chain as code text and objectives are readable |
 | 4 | `Tab to “Open lab”`, then `Enter` | link “Open lab”; the lab page heading announces the lab title |
-| 5 | `Tab` | link “Load this lab” |
+| 5 | `Tab` three times | link “Back to NeoPhylo”, link “Labs” and link “Load this lab” in that order |
 | 6 | `Tab` | link “Exercise file” on a shipped lab, then button “Print handout” after it |
 | 7 | `Tab` | region “PHYLIP defaults and the matching NeoPhylo settings” or the MEGA equivalent; the visible settings table follows |
 | 8 | `Down through the table` | table column headers and rows are announced |
@@ -96,7 +96,7 @@ If the app opens in Sandbox already, skip the mode change.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down ×3` | the three header links are read first, then heading level 1 “Instructor guide” |
-| 2 | `Tab` | link “Library” |
+| 2 | `Tab` twice | link “Back to NeoPhylo”, then link “Library” |
 | 3 | `Tab` | link “Labs” |
 | 4 | `Tab` | button “Print guide” |
 | 5 | `Tab` | link “Accessibility Conformance Report for NeoPhylo v1.5” |
@@ -111,7 +111,7 @@ If the app opens in Sandbox already, skip the mode change.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Assignment builder” |
-| 2 | `Tab` | radio group “What are you making?”; radio “Assignment” checked |
+| 2 | `Tab` twice | link “Back to NeoPhylo”, then radio group “What are you making?” with radio “Assignment” checked |
 | 3 | `Tab` | combo box “Assignment content” with “How Neighbor-Joining works” selected |
 | 4 | `Tab` | edit “Assignment title” with the current value |
 | 5 | `Tab` | text area “Instructions (optional)” |
@@ -121,7 +121,7 @@ If the app opens in Sandbox already, skip the mode change.
 | 9 | `Tab` | checkbox “Predict the pair joined at step 1”; press `Space` to check it |
 | 10 | `Tab through the numeric row` | combo boxes “Join step”, “Quantity” and “Target” announce names and values |
 | 11 | `Tab` | button “Add numeric task” |
-| 12 | `Tab` | button “Copy link”; enabled once at least one graded task is selected |
+| 12 | `Tab` twice, then keep tabbing after the page order wraps | spinbutton “Points”, button “Remove”, then link “Back to NeoPhylo”, radio “Assignment” checked and button “Copy link” in that order; Copy link is enabled once at least one graded task is selected |
 | 13 | `Down through sample students` | the three sample-student headings and any available answers or variant warnings are readable |
 
 ## Walk 7 — Reading area
@@ -153,13 +153,15 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | 3 | `Tab` | edit “Email address”, empty |
 | 4 | `Type sr.student8@example.edu` | typed email is echoed |
 | 5 | `Tab` | button “Start” |
-| 6 | `Enter` | working view opens; assignment heading and progress are read |
-| 7 | `Tab to graded task` | text “Graded task” and task instructions are read |
+| 6 | `Enter` | working view opens; focus moves to heading level 1 “Homework: NJ by hand” |
+| 7 | `Down through the working view` | mode and progress (“Practice · 0 of 2 graded tasks answered”), text “Graded task” and task instructions are read; the graded-task card is not a Tab stop |
 | 8 | `Tab into matrix` | gridcell names two taxa and value; arrows move |
-| 9 | `Tab` | button “Finish” |
-| 10 | `Enter` | “Assignment complete”; score such as “Score: 0 of 3” is read |
-| 11 | `Down` | completion code NP1-… is readable text |
-| 12 | `Tab` | button “Copy code” |
+| 9 | `Tab` through the workspace, then continue after the page order wraps | buttons “Concept” and “Math”, footer links “Source code (AGPL-3.0)”, “Licenses” and “Accessibility report”, then button “Finish”; disabled stepper controls are skipped while forward travel is gated |
+| 10 | `Enter` | focus moves to heading level 2 “Assignment complete” |
+| 11 | `Down` | score such as “Score: 0 of 3” is read |
+| 12 | `Down` | instruction “Copy this code and paste it where your instructor collects answers:” is read |
+| 13 | `Down` | completion code NP1-… is readable text |
+| 14 | `Tab` | button “Copy code” |
 
 ## Walk 9 — Assignment start → Finish, test mode
 
@@ -173,13 +175,15 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | 3 | `Tab` | edit “Email address”, empty |
 | 4 | `Type sr.student9@example.edu` | typed email is echoed |
 | 5 | `Tab` | button “Start” |
-| 6 | `Enter` | working view opens; assignment heading and progress are read |
-| 7 | `Tab to graded task` | text “Graded task” and task instructions are read |
+| 6 | `Enter` | working view opens; focus moves to heading level 1 “Homework: NJ by hand” |
+| 7 | `Down through the working view` | mode and progress (“Test · 0 of 2 graded tasks answered”), text “Graded task” and task instructions are read; the graded-task card is not a Tab stop |
 | 8 | `Tab into matrix` | gridcell names two taxa and value; arrows move |
-| 9 | `Tab` | button “Finish” |
-| 10 | `Enter` | “Assignment complete”; “Your answers are recorded in the completion code” is read |
-| 11 | `Down` | completion code NP1-… is readable text |
-| 12 | `Tab` | button “Copy code” |
+| 9 | `Tab` through the workspace, then continue after the page order wraps | buttons “Concept” and “Math”, footer links “Source code (AGPL-3.0)”, “Licenses” and “Accessibility report”, then button “Finish”; disabled stepper controls are skipped while forward travel is gated |
+| 10 | `Enter` | focus moves to heading level 2 “Assignment complete” |
+| 11 | `Down` | “Your answers are recorded in the completion code” is read |
+| 12 | `Down` | instruction “Copy this code and paste it where your instructor collects answers:” is read |
+| 13 | `Down` | completion code NP1-… is readable text |
+| 14 | `Tab` | button “Copy code” |
 
 ## Walk 10 — Embed mode with ?embed
 
@@ -188,28 +192,33 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Homework: NJ by hand” |
-| 2 | `Tab` | link “Open in a new tab” |
-| 3 | `Tab` | edit “Email address” |
-| 4 | `Type sr.embed@example.edu`, then `Tab` | button “Start” |
-| 5 | `Enter` | embedded working view opens; full header navigation is absent |
-| 6 | `Down` | assignment title, mode and task progress are read |
-| 7 | `Tab` | link “Open in a new tab” remains |
-| 8 | `Tab` | button “Finish” |
+| 2 | `Tab` | edit “Email address”, empty |
+| 3 | `Type sr.embed@example.edu` | typed email is echoed |
+| 4 | `Tab` | button “Start” |
+| 5 | `Tab` | link “Open in a new tab” |
+| 6 | `Shift+Tab`, then `Enter` | embedded working view opens; focus moves to heading level 1 “Homework: NJ by hand”; full header navigation is absent |
+| 7 | `Down` | assignment title, mode and task progress are read |
+| 8 | `Tab` | link “Open in a new tab” remains |
+| 9 | `Tab` | button “Finish” |
 
 ## Walk 11 — Assignment inside an iframe
 
 **Open:** `/?embed#a=N4IgbiBcCMA0IEMDOSCWBzAdgWwKaYBcpQkBjAC12wQH0xcAnNAe0yjhAGtVMATKRCgw58ReKn6QQAI1TNoABmgBaTACtl5AO7QQ8AqgIAbXAIASzPFuYNOkAAQA5AFL3pAT3vkEfPSB5IBAwArqQGrEgCAOo2nPYE5AzMwejk8ZT2aswB9j68uZhIWozpuPboDAi8uPkEyJxIAHT2AArIBGUJZaTM1fY8BMyl9gCyzL0m9gCOwagAXo1+PYSixCC4AB6MpKhIppAkFFS09ExybJAArOKSIOrK0siopJH6hibmzFpOuBjk0jZlM5spgeOh7NZbK8QEhgthqAx3AIAModAAO6SSKTSjl+qQBDCBILBDjRDBqzwI9lwCAomRBsFKmAhCAIdK68XJZWQe2w0hMi3geDqa2Y0jUuDCqHokUgAG0QC1ybxKRDyM80miEKgGD8-gSiTwwfScqzqbS0oFcGi-ABRDZooza5nkL7DACK9jINm6PjcNKpHKQ1CMJkC9hVgR8pFM8AASjT8gh7AAzI1ISj5Fyc3Dc9DO8OGJCc4KdLkgAC6Qp4wQ6soATAp4CZ6EYBAMkn4ydaEOSkDQUzYoAreJgqrsCKo8f8hxWAL7wBBGNHeaS4IhSUcIPy8Vnbg5cHi3NDYYJOjr8fQhXA0IK5gQACgfAEFIApGnAAEJvj+XACUP5wA+ADCgH1rAAAiP4KAAHAB77QNcD62oBsAAGI-vW8GNAo-4ANx+CeazYL0uBtlIzjAQAbAAnH4JiYOgCTsAorHwHsNRQAALPWc4LiA5Ipow+AxmsmC4FozycI+L6od+CH-qhIFgZB0FwYBSEoQh6GYdhuF-gR8DcL4UhBKWID8T4S7uGgsqgD0DDklKrACJRtF+MKrq3C4FnNswpCcJx8owqg2CNCR1RtouY5GDZuyNA5TnhGw0XWbZ4Xrl5lbwGSlhogQspyqArI0FaNowPo7hovsIDdiqYQ0FqOpLKwMb5QIuL6oCwJGoxXp1AwBWpkk2DDJGdSYDG9jUEEqAbM0UTquy1jxAgGzJlkPCpjqgQAPytFJuT2DGob9MyHIzQwc2MjYx1GIdBArSYCAymdR13rggogDN5Ada4m2FMMTW6tgRqg3Mxrug+qCwGof72AAvPYD6YIASERYQA7bw0Ow-DqP2HGNCoPY+OE2ozQAKp7MMEETtGuAAPSekUhjskMHH2J6KpJbF9iACgEwzBkuYZUswKYpsoKoIOgrBLvYYBLqWEIBIsC7FQQpXolAADMlXVQIdWUo12oMC1k3WhuIBockuqkEYwRWkw9jktQPAOMEcD2ME4H2LaBT5GhC1LZqJsmoD4kbAQ+0ACoZB02D5caPhFCUuzDHbzB7OGwP8-0xaGLtHmsr9UhQzDcOI8jaOY9j5d4wTRMkw3ahesE0hBLSQ00nSdsOx0DAAOTFi9jDS2UKqnOgImffYz72DnGfU4M5p0swXS236gSoKdRiZ50QzJjnWiutTeB8oww-kqmvbDZY1KnO4CTGmRexfeS9BLgIHv+179a5Ffi9cCBEZNIWsTh-ogmLH7PI9gMKlE8L2bou9qbknPNKfeXg3Qphvt3NIacUwjXvowR+6o+ov0+r5dWmtrRQGuCAAgVUaqYDXrGEAyw2qW1jmWXMedjp5RMB0BwcY0KVybF6IYuAH7lCxGiY0W0ORmW4WULQyBnaSmYKcGoX0foCGEXw4IhBixIEdEWeefZRBvVYEotwYDmGBgyGvSgDBmjRxWgYpILD8hUWUHUDYrAcxAOOn6FU4sSj+LNCRcM9YMYPioqjbW8MkZUS9CYgqqt5z8QkI1Ea7UDxOjXOREAtpXZGFyLwXgfZoQhA+KZK62AaC72KKbfiEUapkk7s8VhCsrqsnOFARR+h6iFVAHUJA0kDzGVuIbBqwNCJaxgPxNEIICrsDVvQ+oaxJkCEwHCRgzw5k0MgOBEAMwfAGAYQIKYdBFasKSDUthJ98C+Vqsshsc4MlAA`
-Use the `?embed` URL as the iframe `src` in the LMS or in a local test iframe. This covers both the explicit parameter and the framed auto-detect path.
+Use the `?embed` URL as the iframe `src` in the LMS or in a local test iframe. The embedding page owns the iframe element and should give it `title="Homework: NJ by hand"`; NeoPhylo cannot set that attribute from inside the frame. This covers both the explicit parameter and the framed auto-detect path.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | frame boundary announces the embedded assignment page/title |
+| 1 | `Down` | frame boundary reads the embedding page's iframe title (“Homework: NJ by hand” here), set by the LMS rather than NeoPhylo and unnamed if the LMS sets none; the embedded document title is “Homework: NJ by hand — NeoPhylo” |
 | 2 | `Tab into frame` | edit “Email address” |
 | 3 | `Type sr.iframe@example.edu`, then `Tab` | button “Start” |
-| 4 | `Enter` | embedded working view opens inside frame |
+| 4 | `Enter` | embedded working view opens inside frame; focus moves to heading level 1 “Homework: NJ by hand” |
 | 5 | `Tab` | link “Open in a new tab” |
 | 6 | `Tab` | button “Finish” |
-| 7 | `Enter then Tab` | “Assignment complete” and readable NP1-… code |
+| 7 | `Enter` | focus moves to heading level 2 “Assignment complete” |
+| 8 | `Down` | score such as “Score: 0 of 3” is read |
+| 9 | `Down` | instruction “Copy this code and paste it where your instructor collects answers:” is read |
+| 10 | `Down` | completion code NP1-… is readable text |
+| 11 | `Tab` | button “Copy code” |
 
 ## Walk 12 — Grade page, CSV loading and results
 
@@ -223,7 +232,7 @@ Files: `web/src/grade/__fixtures__/captured/bio101-nj-hw1.neophylo-assignment.js
 | 3 | `Tab` | text area “Assignment link” |
 | 4 | `Tab` | button “Load assignment” |
 | 5 | `Tab` | file input/button “Choose assignment and CSV files” |
-| 6 | `Choose the two files below` | status text announces assignment and response file names |
+| 6 | `Choose the two files below` | status text announces “Loaded moodle-responses.csv. Confirm the columns before grading.” |
 | 7 | `Tab` | combo box “Student ID column”, “Email address — column 3” selected |
 | 8 | `Tab` | combo box “Completion-code column”, “Response 1 — column 9” selected |
 | 9 | `Tab` | combo box “Scoring rule”, selected rule announced |
@@ -271,7 +280,7 @@ Set the window/device emulation to **768×1024** before opening the URL.
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab through tray` | each item has a readable name; “Lessons” announces current page |
 | 3 | `Enter on “More”` | menu “More”; focus moves inside |
-| 4 | `Tab through the menu` | Licenses, Source code, Accessibility report and Help announce as links with readable names |
+| 4 | `ArrowDown` nine times | the open menu starts on “Coming from PHYLIP?”; each arrow reaches “Coming from MEGA?”, “Labs”, “Library”, “Reading trees”, “Take the tour”, “Licenses”, “Source code”, “Accessibility report” and “Help” in that order with readable names |
 | 5 | `Escape` | menu closes; focus returns to “More” |
 | 6 | `Tab` | button “Dark mode” with pressed state |
 | 7 | `Tab to Mode` | radio group “Mode”; Lesson/Sandbox state accurate |
@@ -292,7 +301,7 @@ Set the window/device emulation to **360×740** before opening the URL.
 | 7 | `Tab to Presenter row` | radio group “Presenter mode”; Off/On accurate |
 | 8 | `Tab 12 more times` | focus stays inside dialog, never in page behind |
 | 9 | `Enter on Lessons`, then `Tab` | dialog retitles “Lessons”; focus reaches “Back”, then lesson picks announce names/current state |
-| 10 | `Enter on Back` | dialog returns to “Menu” |
+| 10 | `Enter on Back` | dialog returns to “Menu”; focus moves to the “Lessons” tile |
 | 11 | `Escape` | dialog closes; focus returns to “Menu” |
 
 ## End

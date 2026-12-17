@@ -14,15 +14,13 @@ import { waitForApp } from "./helpers";
 import {
   expectAriaOrder,
   expectAriaRadioState,
-  expectCompletionCode,
-  expectDocumentBodyFocus,
+  expectFinishReadingOrder,
   expectFocused,
   expectFocusInside,
   expectNativeRadioState,
   resetFocusToDocumentTop,
   tabIntoMatrix,
   tabTo,
-  typeAndStart,
 } from "./sr-walks.helpers";
 
 test.setTimeout(120_000);
@@ -154,15 +152,19 @@ test.describe("Walk 1 — Lesson", () => {
     await expect(page.locator(".stepper-status")).toHaveText(/step 1 of 4/);
 
     // Walk 1 step 9
-    // DIVERGENCE: see PR description — the first Tab lands on Math inside
-    // the Explanation mode group; the enabled Next step control is later.
     await page.keyboard.press("Tab");
-    await tabTo(page, next, 8);
+    const math = explainMode.getByRole("button", { name: "Math" });
+    await expectFocused(math, "Math");
+    await expect(math).toHaveAttribute("aria-pressed", "false");
     const stepper = page.getByRole("group", { name: "Trace stepper" });
-    await expect(
-      stepper.getByRole("button", { name: "Previous step" }),
-    ).toBeVisible();
-    await expect(stepper.getByRole("button", { name: "Play" })).toBeVisible();
+    const previous = stepper.getByRole("button", { name: "Previous step" });
+    await page.keyboard.press("Tab");
+    await expectFocused(previous, "Previous step");
+    const play = stepper.getByRole("button", { name: "Play" });
+    await page.keyboard.press("Tab");
+    await expectFocused(play, "Play");
+    await page.keyboard.press("Tab");
+    await expectFocused(next, "Next step");
     await expect(next).toBeEnabled();
     await page.keyboard.press("Enter");
     await expect(page.locator(".stepper-status")).toHaveText(/step 2 of 4/);
@@ -229,22 +231,44 @@ test.describe("Walk 2 — Sandbox", () => {
     await expect(importButton).toBeEnabled();
 
     // Walk 2 step 6
-    // DIVERGENCE: see PR description — the Gap treatment fieldset is
-    // rendered before the paste/import controls, so it is not the next
-    // forward Tab stop after Import (the file input is).
     const gapGroup = page.getByRole("group", { name: "Gap treatment" });
     await expect(gapGroup).toBeVisible();
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(paste, "Paste sequences or a tree");
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(
+      page.getByRole("button", { name: "Weak-support example (DNA)" }),
+      "Weak-support example (DNA)",
+    );
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(
+      page.getByRole("button", { name: "Cytochrome c (protein)" }),
+      "Cytochrome c (protein)",
+    );
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(
+      page.getByRole("tab", { name: "Sequences or tree" }),
+      "Sequences or tree",
+    );
     const pairwise = gapGroup.getByRole("radio", {
       name: "Pairwise deletion",
     });
-    await resetFocusToDocumentTop(page);
-    await tabTo(page, pairwise, 60);
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(pairwise, "Pairwise deletion");
     await expectNativeRadioState(gapGroup, [
       ["Pairwise deletion", true],
       ["Complete deletion", false],
       ["Partial deletion", false],
     ]);
     await page.keyboard.press("ArrowDown");
+    await expect(
+      gapGroup.getByRole("radio", { name: "Complete deletion" }),
+    ).toBeChecked();
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      gapGroup.getByRole("radio", { name: "Partial deletion" }),
+    ).toBeChecked();
+    await page.keyboard.press("ArrowUp");
     await expect(
       gapGroup.getByRole("radio", { name: "Complete deletion" }),
     ).toBeChecked();
@@ -324,8 +348,6 @@ test.describe("Walk 3 — Library", () => {
     await expect(cardTitle.locator("a")).toHaveCount(0);
 
     // Walk 3 step 4
-    // DIVERGENCE: see PR description — card objectives are present, but
-    // the exercise/lab summary text is not rendered anywhere in the card.
     await expectAriaOrder(
       firstCard,
       [
@@ -401,8 +423,6 @@ test.describe("Walk 4 — Labs", () => {
     await expect(title.locator("a")).toHaveCount(0);
 
     // Walk 4 step 3
-    // DIVERGENCE: see PR description — card objectives are present, but
-    // the lab summary text is not rendered anywhere in the card.
     await expectAriaOrder(
       firstCard,
       [
@@ -428,10 +448,6 @@ test.describe("Walk 4 — Labs", () => {
     ).toBeVisible({ timeout: 30_000 });
 
     // Walk 4 step 5
-    // DIVERGENCE: see PR description — after the lab-page navigation the
-    // first two forward Tab stops are Back to NeoPhylo and Labs; Load this
-    // lab is the third stop, not the first. The exact sequence is pinned so
-    // no multi-Tab search hides the mismatch.
     const loadLab = page.getByRole("link", { name: "Load this lab" });
     await page.keyboard.press("Tab");
     await expectFocused(
@@ -502,11 +518,6 @@ test.describe("Walk 5 — Instructor guide", () => {
     );
 
     // Walk 5 step 2
-    // DIVERGENCE: see PR description — pressed exactly once from the
-    // document's initial focus position, Tab reaches Back to NeoPhylo;
-    // Library is the second stop. The exact sequence is pinned rather than
-    // inferred through a multi-Tab search; Playwright has no browse-mode cursor
-    // to continue from.
     const library = page
       .locator(".guide-nav-links")
       .getByRole("link", { name: "Library" });
@@ -603,11 +614,6 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
     );
 
     // Walk 6 step 2
-    // DIVERGENCE: see PR description — pressed exactly once from the
-    // document's initial focus position, Tab reaches Back to NeoPhylo; the
-    // checked Assignment radio is the second stop. The exact sequence is
-    // pinned rather than inferred through a multi-Tab search; Playwright has
-    // no browse-mode cursor to continue from.
     const making = page.getByRole("group", {
       name: "What are you making?",
     });
@@ -700,13 +706,28 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
     await expectFocused(addNumeric, "Add numeric task");
 
     // Walk 6 step 12
-    // DIVERGENCE: see PR description — the next forward Tab stops after
-    // Add numeric task are the selected task's Points input and Remove
-    // button; Copy link is earlier in the DOM and is reached only after
-    // the order wraps.
-    const copyLink = page.getByRole("button", { name: "Copy link" });
+    const points = page
+      .locator(".builder-tasks")
+      .getByRole("spinbutton", { name: "Points" });
+    await page.keyboard.press("Tab");
+    await expectFocused(points, "Points");
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.locator(".builder-tasks").getByRole("button", { name: "Remove" }),
+      "Remove",
+    );
+    // Browser chrome sits between the page end and the wrapped order;
+    // re-anchor at the document start, then pin the wrapped page stops.
     await resetFocusToDocumentTop(page);
-    await tabTo(page, copyLink, 20);
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Back to NeoPhylo" }),
+      "Back to NeoPhylo",
+    );
+    await page.keyboard.press("Tab");
+    await expectFocused(assignment, "Assignment");
+    const copyLink = page.getByRole("button", { name: "Copy link" });
+    await page.keyboard.press("Tab");
     await expectFocused(copyLink, "Copy link");
     await expect(copyLink).toBeEnabled();
 
@@ -901,29 +922,31 @@ test.describe("Walk 8 — Assignment start → Finish, practice mode", () => {
     await expectFocused(start, "Start");
 
     // Walk 8 step 6
-    // DIVERGENCE: see PR description — Start unmounts the focused button
-    // without moving focus into the working view; focus falls back to body,
-    // so the heading and progress are present but nothing is announced by
-    // focus. Later keyboard steps continue from this pinned body fallback.
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
-    await expectDocumentBodyFocus(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Homework: NJ by hand" }),
-    ).toBeVisible();
+    const workHeading = page.getByRole("heading", {
+      level: 1,
+      name: "Homework: NJ by hand",
+    });
+    await expectFocused(workHeading, "Homework: NJ by hand");
     await expect(page.locator(".assess-progress")).toHaveText(
       /Practice · 0 of 2 graded tasks answered/,
     );
 
     // Walk 8 step 7
-    // DIVERGENCE: see PR description — the graded-task card is plain text
-    // with no focusable element; Tab never lands on or announces it.
+    await expectAriaOrder(
+      page.locator(".prompts"),
+      [
+        /Graded task/,
+        /Predict the pair joined at step 1/,
+        /Pick a cell on the matrix or two leaves on a tree/,
+      ],
+      "Walk 8 step 7 graded-task reading order",
+    );
 
     // Walk 8 step 8
-    // This "Tab into" step deliberately starts at the body fallback pinned
-    // in step 6; it is not evidence that the working view took focus.
     await tabIntoMatrix(page, page);
     const focusedCell = page.locator('[role="gridcell"]:focus');
     await expect(focusedCell).toHaveAccessibleName(
@@ -945,31 +968,53 @@ test.describe("Walk 8 — Assignment start → Finish, practice mode", () => {
     );
 
     // Walk 8 step 9
-    // DIVERGENCE: see PR description — Finish is in the assignment bar
-    // before the workspace, so the next forward Tab from the matrix moves
-    // onward through the workspace rather than to Finish.
-    const finish = page.getByRole("button", { name: "Finish" });
+    await page.keyboard.press("Tab");
+    await expectFocused(page.getByRole("button", { name: "Concept" }), "Concept");
+    await page.keyboard.press("Tab");
+    await expectFocused(page.getByRole("button", { name: "Math" }), "Math");
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Source code (AGPL-3.0)" }),
+      "Source code (AGPL-3.0)",
+    );
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Licenses" }),
+      "Licenses",
+    );
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Accessibility report" }),
+      "Accessibility report",
+    );
+    // The page end crosses browser chrome before wrapping; re-anchor at
+    // the document start, where Finish is the first page stop.
     await resetFocusToDocumentTop(page);
-    await tabTo(page, finish, 50);
+    const finish = page.getByRole("button", { name: "Finish" });
+    await page.keyboard.press("Tab");
     await expectFocused(finish, "Finish");
 
     // Walk 8 step 10
     await page.keyboard.press("Enter");
+    const completeHeading = page.getByRole("heading", {
+      name: "Assignment complete",
+    });
+    await expectFocused(completeHeading, "Assignment complete");
     const complete = page.getByRole("region", {
       name: "Assignment complete",
     });
-    await expect(complete).toBeVisible();
     await expect(complete).toContainText(/Score: 0 of 3/);
 
-    // Walk 8 step 11
-    await expectCompletionCode(page);
+    // Walk 8 steps 11–13
+    await expectFinishReadingOrder(
+      page,
+      "practice",
+      "Walk 8 steps 11-13 finish reading order",
+    );
 
-    // Walk 8 step 12
-    // DIVERGENCE: see PR description — activating Finish removes the
-    // focused button; the next forward Tab reaches Use a different ID
-    // before Copy code.
+    // Walk 8 step 14
     const copy = page.getByRole("button", { name: "Copy code" });
-    await tabTo(page, copy, 10);
+    await page.keyboard.press("Tab");
     await expectFocused(copy, "Copy code");
   });
 });
@@ -1016,29 +1061,31 @@ test.describe("Walk 9 — Assignment start → Finish, test mode", () => {
     await expectFocused(start, "Start");
 
     // Walk 9 step 6
-    // DIVERGENCE: see PR description — Start unmounts the focused button
-    // without moving focus into the working view; focus falls back to body,
-    // so the heading and progress are present but nothing is announced by
-    // focus. Later keyboard steps continue from this pinned body fallback.
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
-    await expectDocumentBodyFocus(page);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Homework: NJ by hand" }),
-    ).toBeVisible();
+    const workHeading = page.getByRole("heading", {
+      level: 1,
+      name: "Homework: NJ by hand",
+    });
+    await expectFocused(workHeading, "Homework: NJ by hand");
     await expect(page.locator(".assess-progress")).toHaveText(
       /Test · 0 of 2 graded tasks answered/,
     );
 
     // Walk 9 step 7
-    // DIVERGENCE: see PR description — the graded-task card is plain text
-    // with no focusable element; Tab never lands on or announces it.
+    await expectAriaOrder(
+      page.locator(".prompts"),
+      [
+        /Graded task/,
+        /Predict the pair joined at step 1/,
+        /Pick a cell on the matrix or two leaves on a tree/,
+      ],
+      "Walk 9 step 7 graded-task reading order",
+    );
 
     // Walk 9 step 8
-    // This "Tab into" step deliberately starts at the body fallback pinned
-    // in step 6; it is not evidence that the working view took focus.
     await tabIntoMatrix(page, page);
     const focusedCell = page.locator('[role="gridcell"]:focus');
     await expect(focusedCell).toHaveAccessibleName(
@@ -1060,34 +1107,54 @@ test.describe("Walk 9 — Assignment start → Finish, test mode", () => {
     );
 
     // Walk 9 step 9
-    // DIVERGENCE: see PR description — Finish is in the assignment bar
-    // before the workspace, so the next forward Tab from the matrix moves
-    // onward through the workspace rather than to Finish.
-    const finish = page.getByRole("button", { name: "Finish" });
+    await page.keyboard.press("Tab");
+    await expectFocused(page.getByRole("button", { name: "Concept" }), "Concept");
+    await page.keyboard.press("Tab");
+    await expectFocused(page.getByRole("button", { name: "Math" }), "Math");
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Source code (AGPL-3.0)" }),
+      "Source code (AGPL-3.0)",
+    );
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Licenses" }),
+      "Licenses",
+    );
+    await page.keyboard.press("Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Accessibility report" }),
+      "Accessibility report",
+    );
+    // The page end crosses browser chrome before wrapping; re-anchor at
+    // the document start, where Finish is the first page stop.
     await resetFocusToDocumentTop(page);
-    await tabTo(page, finish, 50);
+    const finish = page.getByRole("button", { name: "Finish" });
+    await page.keyboard.press("Tab");
     await expectFocused(finish, "Finish");
 
     // Walk 9 step 10
     await page.keyboard.press("Enter");
+    const completeHeading = page.getByRole("heading", {
+      name: "Assignment complete",
+    });
+    await expectFocused(completeHeading, "Assignment complete");
     const complete = page.getByRole("region", {
       name: "Assignment complete",
     });
     await expect(complete).toBeVisible();
-    await expect(complete).toContainText(
-      /Your answers are recorded in the completion code/,
-    );
     await expect(complete).not.toContainText(/Score:/);
 
-    // Walk 9 step 11
-    await expectCompletionCode(page);
+    // Walk 9 steps 11–13
+    await expectFinishReadingOrder(
+      page,
+      "test",
+      "Walk 9 steps 11-13 finish reading order",
+    );
 
-    // Walk 9 step 12
-    // DIVERGENCE: see PR description — activating Finish removes the
-    // focused button; the next forward Tab reaches Use a different ID
-    // before Copy code.
+    // Walk 9 step 14
     const copy = page.getByRole("button", { name: "Copy code" });
-    await tabTo(page, copy, 10);
+    await page.keyboard.press("Tab");
     await expectFocused(copy, "Copy code");
   });
 });
@@ -1109,56 +1176,58 @@ test.describe("Walk 10 — Embed mode with ?embed", () => {
     );
 
     // Walk 10 step 2
-    // DIVERGENCE: see PR description — the first Tab stop is the Email
-    // address input, not Open in a new tab.
-
-    // Walk 10 step 3
-    // DIVERGENCE: see PR description — the email input precedes both
-    // Start and Open in a new tab in the start-page tab order.
-
-    // Walk 10 step 4
     await page.keyboard.press("Tab");
     const email = page.getByRole("textbox", { name: "Email address" });
     await expectFocused(email, "Email address");
-    await typeAndStart(
-      page,
-      page.getByRole("button", { name: "Start" }),
-      "sr.embed@example.edu",
-    );
+    await expect(email).toHaveValue("");
+
+    // Walk 10 step 3
+    await page.keyboard.type("sr.embed@example.edu");
+    await expect(email).toHaveValue("sr.embed@example.edu");
+
+    // Walk 10 step 4
+    await page.keyboard.press("Tab");
+    const start = page.getByRole("button", { name: "Start" });
+    await expectFocused(start, "Start");
 
     // Walk 10 step 5
-    // DIVERGENCE: see PR description — Start unmounts the focused button
-    // without moving focus into the embedded working view; focus falls back
-    // to body. The exact single-Tab stops below are measured from this
-    // pinned body fallback, not from an announced working view.
+    await page.keyboard.press("Tab");
+    const startOpenTab = page.getByRole("link", { name: "Open in a new tab" });
+    await expectFocused(startOpenTab, "Open in a new tab");
+
+    // Walk 10 step 6
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(start, "Start");
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
-    await expectDocumentBodyFocus(page);
+    const workHeading = page.getByRole("heading", {
+      level: 1,
+      name: "Homework: NJ by hand",
+    });
+    await expectFocused(workHeading, "Homework: NJ by hand");
     await expect(page.locator("header.app-header")).toHaveCount(0);
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Homework: NJ by hand" }),
-    ).toBeVisible();
     await expect(page.locator(".assess-progress")).toHaveText(
       /Practice · 0 of 2 graded tasks answered/,
     );
 
-    // Walk 10 step 6
+    // Walk 10 step 7
     await expectAriaOrder(
       page.locator(".assess-bar"),
       [
         /heading "Homework: NJ by hand" \[level=1\]/,
         /Practice · 0 of 2 graded tasks answered/,
       ],
-      "Walk 10 step 6 embed bar",
+      "Walk 10 step 7 embed bar",
     );
 
-    // Walk 10 step 7
+    // Walk 10 step 8
     await page.keyboard.press("Tab");
     const openTab = page.getByRole("link", { name: "Open in a new tab" });
     await expectFocused(openTab, "Open in a new tab");
 
-    // Walk 10 step 8
+    // Walk 10 step 9
     await page.keyboard.press("Tab");
     await expectFocused(
       page.getByRole("button", { name: "Finish" }),
@@ -1174,7 +1243,7 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
     // the script's explicit ?embed link, as the walk directs.
     await page.goto("/licenses.html");
     await page.setContent(
-      `<main><h1>local LMS</h1><iframe src="http://localhost:4173${EMBED_LINK}" style="width: 900px; height: 700px; border: 0"></iframe></main>`,
+      `<main><h1>local LMS</h1><iframe title="Homework: NJ by hand" src="http://localhost:4173${EMBED_LINK}" style="width: 900px; height: 700px; border: 0"></iframe></main>`,
     );
     const frame = page.frameLocator("iframe");
     await expect(
@@ -1184,10 +1253,23 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
       }),
     ).toBeVisible({ timeout: 30_000 });
 
-    // Walk 11 step 1
-    // DIVERGENCE: see PR description — the embedded document's title is
-    // the static “NeoPhylo”, so the frame boundary never announces the
-    // assignment title “Homework: NJ by hand”.
+    // Walk 11 step 1 — Playwright's YAML serializer leaves iframe names
+    // off the node, so pin the boundary's computed accessible name and
+    // its position in the outer tree separately.
+    const frameElement = page.locator("iframe");
+    await expect(frameElement).toHaveAccessibleName("Homework: NJ by hand");
+    await expectAriaOrder(
+      page.locator("main"),
+      [/heading "local LMS" \[level=1\]/, "- iframe"],
+      "Walk 11 step 1 frame boundary",
+    );
+    await expect
+      .poll(async () =>
+        frame
+          .locator("body")
+          .evaluate((body) => body.ownerDocument.title),
+      )
+      .toBe("Homework: NJ by hand — NeoPhylo");
 
     // Walk 11 step 2
     await page.keyboard.press("Tab");
@@ -1202,16 +1284,17 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
     await expectFocused(start, "Start");
 
     // Walk 11 step 4
-    // DIVERGENCE: see PR description — Start unmounts the focused button
-    // inside the frame without moving focus into the embedded working view;
-    // focus falls back to the frame's body. The exact single-Tab stops below
-    // are measured from this pinned body fallback, not from an announced
-    // working view.
     await page.keyboard.press("Enter");
     await expect(frame.getByRole("button", { name: "Finish" })).toBeVisible({
       timeout: 30_000,
     });
-    await expectDocumentBodyFocus(frame);
+    await expectFocused(
+      frame.getByRole("heading", {
+        level: 1,
+        name: "Homework: NJ by hand",
+      }),
+      "Homework: NJ by hand",
+    );
     await expect(frame.locator("header.app-header")).toHaveCount(0);
 
     // Walk 11 step 5
@@ -1226,11 +1309,24 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
 
     // Walk 11 step 7
     await page.keyboard.press("Enter");
-    await expectCompletionCode(frame);
+    await expectFocused(
+      frame.getByRole("heading", { name: "Assignment complete" }),
+      "Assignment complete",
+    );
+
+    // Walk 11 steps 8–10
+    await expectFinishReadingOrder(
+      frame,
+      "practice",
+      "Walk 11 steps 8-10 finish reading order",
+    );
+
+    // Walk 11 step 11
     await page.keyboard.press("Tab");
-    // DIVERGENCE: see PR description — the following Tab reaches Open in a
-    // new tab, then Use a different ID; Assignment complete is an
-    // unfocusable region and is never a Tab stop.
+    await expectFocused(
+      frame.getByRole("button", { name: "Copy code" }),
+      "Copy code",
+    );
   });
 });
 
@@ -1277,15 +1373,14 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
     await expectFocused(fileInput, "Choose assignment and CSV files");
 
     // Walk 12 step 6
-    // DIVERGENCE: see PR description — after both files are chosen the
-    // status says only “Loaded moodle-responses.csv…”; it does not name
-    // bio101-nj-hw1.neophylo-assignment.json.
     await fileInput.setInputFiles([
       `${CAPTURED}/bio101-nj-hw1.neophylo-assignment.json`,
       `${CAPTURED}/moodle-responses.csv`,
     ]);
-    // Wait for the files to finish loading before continuing; the
-    // step's filename-announcement assertion itself is omitted.
+    const loadStatus = page.locator("main > .grade-status");
+    await expect(loadStatus).toHaveText(
+      "Loaded moodle-responses.csv. Confirm the columns before grading.",
+    );
     const idColumn = page.getByRole("combobox", {
       name: "Student ID column",
     });
@@ -1543,12 +1638,26 @@ test.describe("Walk 15 — Header at 768×1024, narrow header", () => {
     await expect(menu).toBeVisible();
     await expectFocusInside(menu);
     await expect(menu.locator('[role="menuitem"]')).toHaveCount(10);
+    await expectFocused(
+      menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
+      "Coming from PHYLIP?",
+    );
 
     // Walk 15 step 4
-    // DIVERGENCE: see PR description — the menu uses the ARIA menu
-    // pattern: Licenses, Source code, Accessibility report and Help are
-    // exposed with role menuitem rather than as links, and Tab closes
-    // the menu instead of moving through it.
+    for (const name of [
+      "Coming from MEGA?",
+      "Labs",
+      "Library",
+      "Reading trees",
+      "Take the tour",
+      "Licenses",
+      "Source code",
+      "Accessibility report",
+      "Help",
+    ]) {
+      await page.keyboard.press("ArrowDown");
+      await expectFocused(menu.getByRole("menuitem", { name }), name);
+    }
 
     // Walk 15 step 5
     await page.keyboard.press("Escape");
@@ -1697,15 +1806,14 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
       12,
     );
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
-    // DIVERGENCE: see PR description — Back unmounts the focused button
-    // and focus falls to body instead of returning to a control in the
-    // restored Menu view.
+    const menuSheet = page.getByRole("dialog", { name: "Menu" });
+    await expect(menuSheet).toBeVisible();
+    await expectFocused(tile("Lessons"), "Lessons");
 
     // Walk 16 step 11
     await page.keyboard.press("Escape");
-    // DIVERGENCE: see PR description — because focus is on body after
-    // step 10, Escape does not reach the sheet's key handler and the
-    // sheet stays open; focus cannot return to the Menu button.
+    await expect(menuSheet).toHaveCount(0);
+    await expectFocused(menuButton, "Menu");
+    await expect(menuButton).toHaveAttribute("aria-expanded", "false");
   });
 });

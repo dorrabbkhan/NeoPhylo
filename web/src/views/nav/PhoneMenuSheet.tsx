@@ -16,7 +16,7 @@
 // they switch in place and the sheet stays open.
 
 import { useEffect, useRef, useState } from "react";
-import type { Dispatch } from "react";
+import type { Dispatch, Ref } from "react";
 
 import { REPO_URL } from "../../config";
 import type { ThemeName } from "../../design/tokens";
@@ -55,12 +55,14 @@ function Tile({
   href,
   onClick,
   current = false,
+  buttonRef,
 }: {
   icon: IconName;
   label: string;
   href?: string;
   onClick?: () => void;
   current?: boolean;
+  buttonRef?: Ref<HTMLButtonElement>;
 }) {
   const cls = `phone-sheet-tile${current ? " phone-sheet-current" : ""}`;
   const inner = (
@@ -82,6 +84,7 @@ function Tile({
       className={cls}
       aria-current={current ? "page" : undefined}
       onClick={onClick}
+      ref={buttonRef}
     >
       {inner}
     </button>
@@ -147,12 +150,35 @@ function Body({
 }: PhoneMenuSheetProps) {
   const [view, setView] = useState<View>("tiles");
   const backRef = useRef<HTMLButtonElement>(null);
+  const tilesRef = useRef<HTMLDivElement>(null);
+  const lessonsTileRef = useRef<HTMLButtonElement>(null);
+  const guidesTileRef = useRef<HTMLButtonElement>(null);
+  const returnTileRef = useRef<"lessons" | "guides" | null>(null);
   const dark = theme === "dark";
+
+  const openSubview = (next: "lessons" | "guides") => {
+    returnTileRef.current = next;
+    setView(next);
+  };
 
   // Entering a sub-list drops the tile that had focus — land on its
   // Back control so keyboard focus stays inside the sheet.
   useEffect(() => {
-    if (view !== "tiles") backRef.current?.focus();
+    if (view !== "tiles") {
+      backRef.current?.focus();
+      return;
+    }
+    const returnTile = returnTileRef.current;
+    if (returnTile === null) return;
+    returnTileRef.current = null;
+    const preferred =
+      returnTile === "lessons"
+        ? lessonsTileRef.current
+        : guidesTileRef.current;
+    const fallback =
+      tilesRef.current?.querySelector<HTMLElement>(".phone-sheet-tile") ??
+      null;
+    (preferred ?? fallback)?.focus();
   }, [view]);
 
   const activate = (action: () => void) => () => {
@@ -195,17 +221,19 @@ function Body({
 
       {view === "tiles" && (
         <div className="phone-sheet-body">
-          <div className="phone-sheet-tiles">
+          <div className="phone-sheet-tiles" ref={tilesRef}>
             <Tile
               icon="lessons"
               label="Lessons"
               current={currentLessonId !== null}
-              onClick={() => setView("lessons")}
+              onClick={() => openSubview("lessons")}
+              buttonRef={lessonsTileRef}
             />
             <Tile
               icon="guides"
               label="Guides"
-              onClick={() => setView("guides")}
+              onClick={() => openSubview("guides")}
+              buttonRef={guidesTileRef}
             />
             {onOpenLibrary !== undefined && (
               <Tile
