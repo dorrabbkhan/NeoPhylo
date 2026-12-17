@@ -12,7 +12,8 @@ const viewport = { width: 1920, height: 1080 };
 // Playwright has no disabled-project concept. Firefox is therefore the only
 // project in a plain invocation (and `--list` shows the required 16 walks);
 // selecting `--project chromium` explicitly adds that project before
-// Playwright validates the selection.
+// Playwright validates the selection. Workers reload this config without the
+// original CLI flags, so they must see every selectable project too.
 function selectsProject(name: string): boolean {
   const args = process.argv;
   return args.some(
@@ -21,6 +22,12 @@ function selectsProject(name: string): boolean {
       (arg === "--project" && args[i + 1] === name),
   );
 }
+
+function isWorkerProcess(): boolean {
+  return process.argv.some((arg) => arg.includes("workerProcessEntry"));
+}
+
+const includeChromium = selectsProject("chromium") || isWorkerProcess();
 
 const firefox = {
   name: "firefox",
@@ -61,8 +68,5 @@ export default defineConfig({
       ],
     },
   },
-  projects: [
-    firefox,
-    ...(selectsProject("chromium") ? [chromium] : []),
-  ],
+  projects: [firefox, ...(includeChromium ? [chromium] : [])],
 });
