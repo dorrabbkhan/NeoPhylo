@@ -10967,3 +10967,33 @@ were regenerated in the pinned image — no other baseline changed.
   `web/src/views/assignment/assignment.css` (the audit-named assignment
   repairs, their independent pins and the non-interactive heading ring
   suppression). `docs/decisions.md` itself is the required deviation record.
+
+## v1.5 Task 13 follow-up — NVDA walk harness (Guidepup)
+
+- **Owner decision (2026-12-16, conductor note 2026-12-17):** in addition
+  to the owner's manual screen-reader pass and the CI accessibility-tree
+  walk pins, drive the real NVDA screen reader through the sixteen walks
+  with Guidepup in the owner's Windows 11 VM. This is diagnostic evidence
+  that shortens the listening pass; it does not replace the pass, change
+  the audit/ACR, or re-implement Task 13. No application code,
+  `docs/accessibility/sr-script.md`, `docs/accessibility/audit-log.md` or
+  `docs/accessibility/ACR-v1.5.md` changes in this follow-up.
+- **Why it is not in CI:** the harness requires Windows, a logged-in
+  interactive desktop session, a headed browser and a real speaking NVDA
+  instance. CI has no such desktop session, so CI continues to run only
+  the browser-accessibility-tree pins in `web/e2e/sr-walks.spec.ts`. The
+  separate `web/playwright.nvda.config.ts` uses `testDir: "sr-nvda"`, and
+  the main Playwright config, vitest config and CI jobs do not pick up
+  `web/sr-nvda/`.
+- **Direct dependency licences:** the two direct dev dependencies added
+  for the harness, `@guidepup/guidepup` and `@guidepup/playwright`, are
+  MIT-licensed. They are devDependencies only; the harness is not part of
+  the application bundle.
+- **Files outside the literal Task 13 Files block:** `web/package.json`
+  and `web/package-lock.json` (the conductor-prepared direct dev
+  dependencies, committed unchanged), `web/playwright.nvda.config.ts`,
+  `web/sr-nvda/harness.ts`, `web/sr-nvda/walks.nvda.ts`,
+  `docs/accessibility/nvda-harness.md`, `web/tsconfig.e2e.json`,
+  `web/tsconfig.node.json`, `web/eslint.config.js` and `web/.gitignore`
+  (typecheck/lint coverage for the harness plus ignoring its generated
+  output). `docs/decisions.md` itself is the required deviation record.
