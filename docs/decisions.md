@@ -10891,3 +10891,29 @@ were regenerated in the pinned image — no other baseline changed.
   with visual order preserved by `web/src/views/library/library.css`;
   `web/e2e/library-card-order.spec.ts` pins both the DOM order and the visual
   placement on Chromium, Firefox and WebKit.
+
+## v1.5 Task 13 follow-up — accessibility-tree tests for the screen-reader walks
+
+- **Why the walk tests exist:** the owner's NVDA session will reach each walk
+  of `docs/accessibility/sr-script.md` once, by hand; regressions between
+  sessions would go unnoticed. `web/e2e/sr-walks.spec.ts` (with
+  `web/e2e/sr-walks.helpers.ts`) mirrors all sixteen walks as Playwright
+  tests so every walk runs in CI on Chromium, Firefox and WebKit. A later
+  session adds a Guidepup harness that drives real NVDA speech in the
+  owner's Windows VM; these tests deliberately do not — no Guidepup, no new
+  dependencies.
+- **Browse-mode steps are asserted on the accessibility tree, not on NVDA
+  speech.** NVDA browse-mode keys (`Down`, `H`/`Shift+H`, quick-nav) have no
+  browser equivalent, so the steps written for them pin roles, accessible
+  names, states and reading order through `ariaSnapshot()` (ordered,
+  non-contiguous needles only — unrelated copy edits do not break them).
+  Focus-mode steps (Tab, Shift+Tab, Enter, Space, Escape, arrows inside
+  widgets) are real key presses with focus and state assertions.
+- **Divergences are documented, not patched.** Where the app and the script
+  disagree, the step's assertion is omitted, the `// Walk N step M` comment
+  carries `DIVERGENCE: see PR description`, and the PR description lists
+  walk/step, the script's expectation, the tree's actual behaviour and the
+  producing file/line for the conductor to take to the owner. No product
+  code, the script itself, the audit log or the ACR change in this follow-up.
+- **Files outside the literal Files block:** none beyond the task-named
+  `web/e2e/sr-walks.spec.ts`, `web/e2e/sr-walks.helpers.ts` and this entry.
