@@ -10994,6 +10994,8 @@ were regenerated in the pinned image — no other baseline changed.
   dependencies, committed unchanged), `web/playwright.nvda.config.ts`,
   `web/sr-nvda/harness.ts`, `web/sr-nvda/actions.ts`,
   `web/sr-nvda/transcript.ts`, `web/sr-nvda/global-setup.ts`,
+  `web/sr-nvda/caret.ts`, `web/sr-nvda/focus.ts` and `web/sr-nvda/start.ts`
+  (round-2 harness-only helpers, split out so each module stays single-purpose),
   `web/sr-nvda/walks.nvda.ts`, `docs/accessibility/nvda-harness.md`,
   `web/tsconfig.e2e.json`,
   `web/tsconfig.node.json`, `web/eslint.config.js` and `web/.gitignore`

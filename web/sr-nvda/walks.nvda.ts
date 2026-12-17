@@ -143,6 +143,7 @@ test.describe("Walk 1 — Lesson", () => {
         {
           anchor: page.locator("#lesson-content"),
           syncFocus: true,
+          syncFocusFromOutside: true,
         },
       );
 
@@ -173,6 +174,7 @@ test.describe("Walk 1 — Lesson", () => {
         {
           anchor: page.locator("#lesson-content"),
           syncFocus: true,
+          syncFocusFromOutside: true,
         },
       );
 

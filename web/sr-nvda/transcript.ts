@@ -22,6 +22,7 @@ export interface StepRecord {
   ok: boolean;
   error?: string;
   markers?: string[];
+  notes?: string[];
 }
 
 export interface WalkTranscript {
@@ -100,8 +101,11 @@ function renderMarkdown(walks: readonly WalkTranscript[]): string {
           : `<br>ERROR: ${escapeTableCell(step.error)}`;
       const status = [
         step.ok ? "yes" : "no",
-        ...(step.markers ?? []).map(escapeTableCell),
-      ].join("<br>");
+        ...(step.markers ?? []),
+        ...(step.notes ?? []).map((note) => `note: ${note}`),
+      ]
+        .map(escapeTableCell)
+        .join("<br>");
       lines.push(
         `| ${step.step} | ${escapeTableCell(step.keys)} | ${expected} | ${spoken}${error} | ${status} |`,
       );
