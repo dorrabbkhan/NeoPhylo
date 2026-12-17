@@ -10992,8 +10992,10 @@ were regenerated in the pinned image — no other baseline changed.
 - **Files outside the literal Task 13 Files block:** `web/package.json`
   and `web/package-lock.json` (the conductor-prepared direct dev
   dependencies, committed unchanged), `web/playwright.nvda.config.ts`,
-  `web/sr-nvda/harness.ts`, `web/sr-nvda/walks.nvda.ts`,
-  `docs/accessibility/nvda-harness.md`, `web/tsconfig.e2e.json`,
+  `web/sr-nvda/harness.ts`, `web/sr-nvda/actions.ts`,
+  `web/sr-nvda/transcript.ts`, `web/sr-nvda/global-setup.ts`,
+  `web/sr-nvda/walks.nvda.ts`, `docs/accessibility/nvda-harness.md`,
+  `web/tsconfig.e2e.json`,
   `web/tsconfig.node.json`, `web/eslint.config.js` and `web/.gitignore`
   (typecheck/lint coverage for the harness plus ignoring its generated
   output). `docs/decisions.md` itself is the required deviation record.

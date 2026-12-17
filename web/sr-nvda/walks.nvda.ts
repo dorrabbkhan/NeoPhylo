@@ -27,11 +27,20 @@ import {
   tabToAction,
   typeAction,
 } from "./harness";
-import type { Expectation, Nvda, WalkContext } from "./harness";
+import type { Expectation, Nvda, WalkAction, WalkContext } from "./harness";
 
 const test = nvdaTest;
 
-test.use({ nvdaStartOptions: { capture: true } });
+test.use({
+  nvdaStartOptions: {
+    capture: true,
+    settings: {
+      // Harness-only deterministic start: a scripted user interrupts automatic
+      // say-all before it can move the browse caret through the page.
+      virtualBuffers: { autoSayAllOnPageLoad: false },
+    },
+  },
+});
 test.setTimeout(600_000);
 
 const SR_SCRIPT = readFileSync(
@@ -95,32 +104,56 @@ function tabThrough(
   nvda: Nvda,
   targets: readonly Locator[],
   maxTabsEach = 60,
-) {
-  return async () => {
+): WalkAction {
+  const action: WalkAction = async () => {
     for (const target of targets) {
       await tabToAction(page, nvda, target, maxTabsEach)();
     }
   };
+  action.anchor = targets[targets.length - 1];
+  return action;
 }
 
 function baseUrl(): string {
   return process.env.SR_BASE_URL ?? DEFAULT_BASE_URL;
 }
 
+function skipLink(page: Page): Locator {
+  return page.getByRole("link", { name: "Skip to content" }).first();
+}
+
 test.describe("Walk 1 — Lesson", () => {
   test("records NVDA speech for the lesson walk", async ({ page, nvda }) => {
     await recordWalk("Walk 1 — Lesson", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?lesson=nj-basics");
+      await startWalk(page, nvda, "/?lesson=nj-basics", {
+        firstKey: "tab",
+        walk,
+      });
 
-      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED);
+      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED, {
+        anchor: skipLink(page),
+      });
 
-      await step(walk, 2, "Enter", pressAction(nvda, "Enter"), [
-        /Neighbor-Joining starts from the distance matrix/i,
-      ]);
+      await step(
+        walk,
+        2,
+        "Enter",
+        pressAction(nvda, "Enter"),
+        [/Neighbor-Joining starts from the distance matrix/i],
+        {
+          anchor: page.locator("#lesson-content"),
+          syncFocus: true,
+        },
+      );
 
-      await step(walk, 3, "Down", browseNextAction(nvda), [
-        /Pick a cell in the matrix/i,
-      ]);
+      await step(
+        walk,
+        3,
+        "Down",
+        browseNextAction(nvda),
+        [/Pick a cell in the matrix/i],
+        { anchor: page.locator(".prompt-hint").first() },
+      );
 
       await step(
         walk,
@@ -137,6 +170,10 @@ test.describe("Walk 1 — Lesson", () => {
           "How Neighbor-Joining works",
           /Neighbor-Joining starts from the distance matrix/i,
         ],
+        {
+          anchor: page.locator("#lesson-content"),
+          syncFocus: true,
+        },
       );
 
       const firstCell = page.getByRole("gridcell", { name: "A, A: 0.000" });
@@ -146,6 +183,7 @@ test.describe("Walk 1 — Lesson", () => {
         "Tab into the matrix",
         tabToAction(page, nvda, firstCell, 10),
         [ROLE.grid, "Distance matrix", "A, A: 0.000"],
+        { anchor: firstCell },
       );
 
       await step(
@@ -163,12 +201,17 @@ test.describe("Walk 1 — Lesson", () => {
           "C, C: 0.000",
           "C, D: 0.205",
         ],
+        { anchor: page.getByRole("gridcell", { name: "C, D: 0.205" }) },
       );
 
-      await step(walk, 7, "Enter", pressAction(nvda, "Enter"), [
-        /Correct/i,
-        "Next step",
-      ]);
+      await step(
+        walk,
+        7,
+        "Enter",
+        pressAction(nvda, "Enter"),
+        [/Correct/i, "Next step"],
+        { anchor: page.getByRole("gridcell", { name: "C, D: 0.205" }) },
+      );
 
       await step(
         walk,
@@ -186,6 +229,7 @@ test.describe("Walk 1 — Lesson", () => {
           /not pressed/i,
           /step 1 of 4/i,
         ],
+        { anchor: page.getByRole("button", { name: "Math" }).first() },
       );
 
       await step(
@@ -205,6 +249,10 @@ test.describe("Walk 1 — Lesson", () => {
           /step 2 of 4/i,
           /Four clusters remain/i,
         ],
+        {
+          anchor: page.getByRole("button", { name: "Next step" }).first(),
+          syncFocus: true,
+        },
       );
 
       await step(
@@ -216,6 +264,11 @@ test.describe("Walk 1 — Lesson", () => {
           browseUntilAction(nvda, /True tree|Inferred tree/i, 15),
         ),
         [/True tree|Inferred tree/i, ROLE.graphic],
+        {
+          anchor: page
+            .getByRole("img", { name: /True tree|Inferred tree/ })
+            .first(),
+        },
       );
     });
   });
@@ -224,9 +277,11 @@ test.describe("Walk 1 — Lesson", () => {
 test.describe("Walk 2 — Sandbox", () => {
   test("records NVDA speech for the sandbox walk", async ({ page, nvda }) => {
     await recordWalk("Walk 2 — Sandbox", nvda, async (walk) => {
-      await startWalk(page, nvda, "/");
+      await startWalk(page, nvda, "/", { firstKey: "tab", walk });
 
-      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED);
+      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED, {
+        anchor: skipLink(page),
+      });
 
       const mode = page.getByRole("radiogroup", { name: "Mode" });
       const lesson = mode.getByRole("radio", { name: "Lesson" });
@@ -247,6 +302,7 @@ test.describe("Walk 2 — Sandbox", () => {
           pressAction(nvda, "Space"),
         ),
         ["Sandbox", /checked/i, ROLE.radio],
+        { anchor: mode.getByRole("radio", { name: "Sandbox" }) },
       );
 
       const paste = page.getByRole("textbox", {
@@ -260,10 +316,14 @@ test.describe("Walk 2 — Sandbox", () => {
         ["Paste sequences or a tree", ROLE.edit],
       );
 
-      await step(walk, 5, "Tab to Import", pressAction(nvda, "Tab"), [
-        "Import",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab to Import",
+        pressAction(nvda, "Tab"),
+        ["Import", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Import" }).first() },
+      );
 
       await step(
         walk,
@@ -285,6 +345,12 @@ test.describe("Walk 2 — Sandbox", () => {
           "Partial deletion",
           /checked/i,
         ],
+        {
+          anchor: page.getByRole("radio", {
+            name: "Pairwise deletion",
+            exact: true,
+          }),
+        },
       );
 
       const openDataset = page.getByRole("button", { name: /Open dataset/ });
@@ -306,6 +372,10 @@ test.describe("Walk 2 — Sandbox", () => {
           await expect(dialog).toBeVisible();
         },
         ["Open dataset", ROLE.dialog],
+        {
+          anchor: dialog.getByRole("button", { name: "Close the dataset sheet" }),
+          syncFocus: true,
+        },
       );
 
       await step(
@@ -317,6 +387,7 @@ test.describe("Walk 2 — Sandbox", () => {
           await expect(dialog).not.toBeVisible();
         },
         [/Open dataset/, ROLE.button],
+        { anchor: openDataset },
       );
     });
   });
@@ -325,15 +396,22 @@ test.describe("Walk 2 — Sandbox", () => {
 test.describe("Walk 3 — Library", () => {
   test("records NVDA speech for the library walk", async ({ page, nvda }) => {
     await recordWalk("Walk 3 — Library", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?library");
+      await startWalk(page, nvda, "/?library", { firstKey: "browse", walk });
 
-      await step(walk, 1, "Down ×3", browseNextAction(nvda, 3), [
-        "Back to NeoPhylo",
-        "Instructor guide",
-        "Exercise editor",
-        ROLE.heading1,
-        "Library",
-      ]);
+      await step(
+        walk,
+        1,
+        "Down ×3",
+        browseNextAction(nvda, 3),
+        [
+          "Back to NeoPhylo",
+          "Instructor guide",
+          "Exercise editor",
+          ROLE.heading1,
+          "Library",
+        ],
+        { anchor: page.getByRole("heading", { level: 1, name: "Library" }) },
+      );
 
       const typeBoxes = [
         "Lessons",
@@ -369,13 +447,26 @@ test.describe("Walk 3 — Library", () => {
         "H",
         performAction(nvda, nvda.keyboardCommands.moveToNextHeading),
         [ROLE.heading3, "Neighbor-Joining, by hand"],
+        {
+          anchor: page.getByRole("heading", {
+            level: 3,
+            name: "Neighbor-Joining, by hand",
+          }),
+        },
       );
 
-      await step(walk, 4, "Down", browseNextAction(nvda), [
-        /Lesson\s+Intro/i,
-        /About 20 min/i,
-        /Predict which pair Neighbor-Joining joins/i,
-      ]);
+      await step(
+        walk,
+        4,
+        "Down",
+        browseNextAction(nvda),
+        [
+          /Lesson\s+Intro/i,
+          /About 20 min/i,
+          /Predict which pair Neighbor-Joining joins/i,
+        ],
+        { anchor: page.locator(".lib-card").first() },
+      );
 
       const firstCard = page.locator(".lib-card").first();
       const cardLinks = [
@@ -400,11 +491,22 @@ test.describe("Walk 3 — Library", () => {
         ],
       );
 
-      await step(walk, 6, "Tab", pressAction(nvda, "Tab"), [
-        "Copy assignment text",
-        ROLE.button,
-        /collapsed|not expanded|expanded false/i,
-      ]);
+      await step(
+        walk,
+        6,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        [
+          "Copy assignment text",
+          ROLE.button,
+          /collapsed|not expanded|expanded false/i,
+        ],
+        {
+          anchor: firstCard.getByRole("button", {
+            name: "Copy assignment text",
+          }),
+        },
+      );
 
       const settingsSummary = page
         .locator(".lib-settings-details > summary")
@@ -423,15 +525,22 @@ test.describe("Walk 3 — Library", () => {
 test.describe("Walk 4 — Labs", () => {
   test("records NVDA speech for the labs walk", async ({ page, nvda }) => {
     await recordWalk("Walk 4 — Labs", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?labs");
+      await startWalk(page, nvda, "/?labs", { firstKey: "browse", walk });
 
-      await step(walk, 1, "Down ×3", browseNextAction(nvda, 3), [
-        "Back to NeoPhylo",
-        "Instructor guide",
-        "Exercise editor",
-        ROLE.heading1,
-        "Labs",
-      ]);
+      await step(
+        walk,
+        1,
+        "Down ×3",
+        browseNextAction(nvda, 3),
+        [
+          "Back to NeoPhylo",
+          "Instructor guide",
+          "Exercise editor",
+          ROLE.heading1,
+          "Labs",
+        ],
+        { anchor: page.getByRole("heading", { level: 1, name: "Labs" }) },
+      );
 
       await step(
         walk,
@@ -439,15 +548,28 @@ test.describe("Walk 4 — Labs", () => {
         "H",
         performAction(nvda, nvda.keyboardCommands.moveToNextHeading),
         [ROLE.heading3, "dnadist → neighbor (F84)"],
+        {
+          anchor: page.getByRole("heading", {
+            level: 3,
+            name: "dnadist → neighbor (F84)",
+          }),
+        },
       );
 
-      await step(walk, 3, "Down", browseNextAction(nvda), [
-        /PHYLIP lab/i,
-        "dnadist",
-        "neighbor",
-        /About 25 min/i,
-        /Run dnadist's F84 distances/i,
-      ]);
+      await step(
+        walk,
+        3,
+        "Down",
+        browseNextAction(nvda),
+        [
+          /PHYLIP lab/i,
+          "dnadist",
+          "neighbor",
+          /About 25 min/i,
+          /Run dnadist's F84 distances/i,
+        ],
+        { anchor: page.locator(".lib-card").first() },
+      );
 
       const firstCard = page.locator(".lib-card").first();
       const openLab = firstCard.getByRole("link", { name: "Open lab" });
@@ -467,25 +589,39 @@ test.describe("Walk 4 — Labs", () => {
           })();
         },
         ["Open lab", ROLE.link, ROLE.heading1, "dnadist → neighbor (F84)"],
+        { anchor: labHeading, syncTop: true },
       );
 
-      await step(walk, 5, "Tab three times", pressAction(nvda, "Tab", 3), [
-        "Back to NeoPhylo",
-        "Labs",
-        "Load this lab",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab three times",
+        pressAction(nvda, "Tab", 3),
+        ["Back to NeoPhylo", "Labs", "Load this lab", ROLE.link],
+        { anchor: page.getByRole("link", { name: "Load this lab" }) },
+      );
 
-      await step(walk, 6, "Tab twice", pressAction(nvda, "Tab", 2), [
-        "Exercise file",
-        ROLE.link,
-        "Print handout",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        6,
+        "Tab twice",
+        pressAction(nvda, "Tab", 2),
+        ["Exercise file", ROLE.link, "Print handout", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Print handout" }) },
+      );
 
-      await step(walk, 7, "Tab", pressAction(nvda, "Tab"), [
-        "PHYLIP defaults and the matching NeoPhylo settings",
-      ]);
+      await step(
+        walk,
+        7,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["PHYLIP defaults and the matching NeoPhylo settings"],
+        {
+          anchor: page.getByRole("region", {
+            name: "PHYLIP defaults and the matching NeoPhylo settings",
+          }),
+        },
+      );
 
       await step(
         walk,
@@ -499,6 +635,11 @@ test.describe("Walk 4 — Labs", () => {
           /dnadist D — Distance/i,
           /Correction: F84/i,
         ],
+        {
+          anchor: page
+            .getByRole("cell", { name: /Correction: F84/ })
+            .first(),
+        },
       );
     });
   });
@@ -507,36 +648,75 @@ test.describe("Walk 4 — Labs", () => {
 test.describe("Walk 5 — Instructor guide", () => {
   test("records NVDA speech for the guide walk", async ({ page, nvda }) => {
     await recordWalk("Walk 5 — Instructor guide", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?guide");
+      await startWalk(page, nvda, "/?guide", { firstKey: "browse", walk });
 
-      await step(walk, 1, "Down ×3", browseNextAction(nvda, 3), [
-        "Back to NeoPhylo",
-        "Library",
-        "Labs",
-        ROLE.heading1,
-        "Instructor guide",
-      ]);
+      await step(
+        walk,
+        1,
+        "Down ×3",
+        browseNextAction(nvda, 3),
+        [
+          "Back to NeoPhylo",
+          "Library",
+          "Labs",
+          ROLE.heading1,
+          "Instructor guide",
+        ],
+        {
+          anchor: page.getByRole("heading", {
+            level: 1,
+            name: "Instructor guide",
+          }),
+        },
+      );
 
-      await step(walk, 2, "Tab twice", pressAction(nvda, "Tab", 2), [
-        "Back to NeoPhylo",
-        "Library",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        2,
+        "Tab twice",
+        pressAction(nvda, "Tab", 2),
+        ["Back to NeoPhylo", "Library", ROLE.link],
+        {
+          anchor: page
+            .getByRole("link", { name: "Library", exact: true })
+            .first(),
+        },
+      );
 
-      await step(walk, 3, "Tab", pressAction(nvda, "Tab"), [
-        "Labs",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        3,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Labs", ROLE.link],
+        {
+          anchor: page
+            .getByRole("link", { name: "Labs", exact: true })
+            .first(),
+        },
+      );
 
-      await step(walk, 4, "Tab", pressAction(nvda, "Tab"), [
-        "Print guide",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        4,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Print guide", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Print guide" }) },
+      );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Accessibility Conformance Report for NeoPhylo v1.5",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Accessibility Conformance Report for NeoPhylo v1.5", ROLE.link],
+        {
+          anchor: page.getByRole("link", {
+            name: "Accessibility Conformance Report for NeoPhylo v1.5",
+          }),
+        },
+      );
 
       await step(
         walk,
@@ -553,6 +733,7 @@ test.describe("Walk 5 — Instructor guide", () => {
           /Answer keys/,
           /editor/i,
         ],
+        { anchor: page.getByText(/builds a custom exercise/i).first() },
       );
 
       const plan = page.getByRole("list", { name: /50-minute class plan/ });
@@ -571,6 +752,7 @@ test.describe("Walk 5 — Instructor guide", () => {
         "Down to Total",
         browseUntilAction(nvda, /Total: (50|180) min/i, 20),
         [/Total: (50|180) min/i],
+        { anchor: page.getByText(/Total: (50|180) min/i).first() },
       );
     });
   });
@@ -579,55 +761,109 @@ test.describe("Walk 5 — Instructor guide", () => {
 test.describe("Walk 6 — Editor and assignment builder", () => {
   test("records NVDA speech for the builder walk", async ({ page, nvda }) => {
     await recordWalk("Walk 6 — Editor and assignment builder", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?editor&assign=nj-basics");
+      await startWalk(page, nvda, "/?editor&assign=nj-basics", {
+        firstKey: "browse",
+        walk,
+      });
 
-      await step(walk, 1, "Down", browseNextAction(nvda), [
-        ROLE.heading1,
-        "Assignment builder",
-      ]);
+      await step(
+        walk,
+        1,
+        "Down",
+        browseNextAction(nvda),
+        [ROLE.heading1, "Assignment builder"],
+        {
+          anchor: page.getByRole("heading", {
+            level: 1,
+            name: "Assignment builder",
+          }),
+        },
+      );
 
-      await step(walk, 2, "Tab twice", pressAction(nvda, "Tab", 2), [
-        "Back to NeoPhylo",
-        "What are you making?",
-        "Assignment",
-        /checked/i,
-        ROLE.radio,
-      ]);
+      await step(
+        walk,
+        2,
+        "Tab twice",
+        pressAction(nvda, "Tab", 2),
+        [
+          "Back to NeoPhylo",
+          "What are you making?",
+          "Assignment",
+          /checked/i,
+          ROLE.radio,
+        ],
+        { anchor: page.getByRole("radio", { name: "Assignment", exact: true }) },
+      );
 
-      await step(walk, 3, "Tab", pressAction(nvda, "Tab"), [
-        "Assignment content",
-        "How Neighbor-Joining works",
-        ROLE.comboBox,
-      ]);
+      await step(
+        walk,
+        3,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Assignment content", "How Neighbor-Joining works", ROLE.comboBox],
+        { anchor: page.getByRole("combobox", { name: "Assignment content" }) },
+      );
 
-      await step(walk, 4, "Tab", pressAction(nvda, "Tab"), [
-        "Assignment title",
-        "How Neighbor-Joining works",
-        ROLE.edit,
-      ]);
+      await step(
+        walk,
+        4,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Assignment title", "How Neighbor-Joining works", ROLE.edit],
+        { anchor: page.getByRole("textbox", { name: "Assignment title" }) },
+      );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Instructions (optional)",
-        ROLE.edit,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Instructions (optional)", ROLE.edit],
+        { anchor: page.getByRole("textbox", { name: "Instructions (optional)" }) },
+      );
 
-      await step(walk, 6, "Tab", pressAction(nvda, "Tab"), [
-        "Student id prompt",
-        "Student number (SIS ID)",
-        ROLE.comboBox,
-      ]);
+      await step(
+        walk,
+        6,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Student id prompt", "Student number (SIS ID)", ROLE.comboBox],
+        { anchor: page.getByRole("combobox", { name: "Student id prompt" }) },
+      );
 
-      await step(walk, 7, "Tab", pressAction(nvda, "Tab"), [
-        /Practice — students see each task's verdict as they go/i,
-        /checked/i,
-        ROLE.radio,
-      ]);
+      await step(
+        walk,
+        7,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        [
+          /Practice — students see each task's verdict as they go/i,
+          /checked/i,
+          ROLE.radio,
+        ],
+        {
+          anchor: page.getByRole("radio", {
+            name: /Practice — students see each task's verdict as they go/i,
+          }),
+        },
+      );
 
-      await step(walk, 8, "Tab", pressAction(nvda, "Tab"), [
-        "Each student gets their own variation",
-        ROLE.checkbox,
-        /not checked|unchecked/i,
-      ]);
+      await step(
+        walk,
+        8,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        [
+          "Each student gets their own variation",
+          ROLE.checkbox,
+          /not checked|unchecked/i,
+        ],
+        {
+          anchor: page.getByRole("checkbox", {
+            name: "Each student gets their own variation",
+          }),
+        },
+      );
 
       await step(
         walk,
@@ -642,6 +878,11 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
           ROLE.checkbox,
           /checked/i,
         ],
+        {
+          anchor: page.getByRole("checkbox", {
+            name: "Predict the pair joined at step 1",
+          }),
+        },
       );
 
       const joinStep = page.getByRole("combobox", { name: "Join step" });
@@ -662,12 +903,17 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
           "The pair joined at the step",
           ROLE.comboBox,
         ],
+        { anchor: page.getByRole("combobox", { name: "Target" }) },
       );
 
-      await step(walk, 11, "Tab", pressAction(nvda, "Tab"), [
-        "Add numeric task",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        11,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Add numeric task", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Add numeric task" }) },
+      );
 
       await step(
         walk,
@@ -687,6 +933,7 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
           "Copy link",
           ROLE.button,
         ],
+        { anchor: page.getByRole("button", { name: "Copy link" }) },
       );
 
       await step(
@@ -701,6 +948,7 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
           "student-3",
           /Answer:/,
         ],
+        { anchor: page.getByText(/student-3/).first() },
       );
     });
   });
@@ -709,15 +957,28 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
 test.describe("Walk 7 — Reading area", () => {
   test("records NVDA speech for the reading-area walk", async ({ page, nvda }) => {
     await recordWalk("Walk 7 — Reading area", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?read=trees-reading-a-tree");
+      await startWalk(page, nvda, "/?read=trees-reading-a-tree", {
+        firstKey: "browse",
+        walk,
+      });
 
-      await step(walk, 1, "Down", browseNextAction(nvda), [
-        /Question 1 of 7/i,
-      ]);
+      await step(
+        walk,
+        1,
+        "Down",
+        browseNextAction(nvda),
+        [/Question 1 of 7/i],
+        { anchor: page.getByText(/Question 1 of 7/i).first() },
+      );
 
-      await step(walk, 2, "Down", browseNextAction(nvda), [
-        /What does a tip represent\?/i,
-      ]);
+      await step(
+        walk,
+        2,
+        "Down",
+        browseNextAction(nvda),
+        [/What does a tip represent\?/i],
+        { anchor: page.getByText(/What does a tip represent\?/i).first() },
+      );
 
       const rootName =
         "the node joining cat, chimp, dog, frog, human, salmon, shark";
@@ -747,18 +1008,30 @@ test.describe("Walk 7 — Reading area", () => {
           rootName,
           /tree item|treeitem/i,
         ],
+        { anchor: root },
       );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Rotate here",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Rotate here", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Rotate here" }).first() },
+      );
 
-      await step(walk, 6, "Tab", pressAction(nvda, "Tab"), [
-        "Show as text",
-        ROLE.button,
-        /collapsed|not expanded|expanded false/i,
-      ]);
+      await step(
+        walk,
+        6,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        [
+          "Show as text",
+          ROLE.button,
+          /collapsed|not expanded|expanded false/i,
+        ],
+        { anchor: page.getByRole("button", { name: "Show as text" }).first() },
+      );
 
       const asText = page.getByRole("region", { name: "Tree as text" });
       await step(
@@ -772,6 +1045,7 @@ test.describe("Walk 7 — Reading area", () => {
           })();
         },
         ["Hide text", /expanded/i, "Tree as text"],
+        { anchor: asText, syncFocus: true },
       );
 
       await step(
@@ -780,6 +1054,7 @@ test.describe("Walk 7 — Reading area", () => {
         "Down",
         browseUntilAction(nvda, /chimp/i, 20),
         [/An unnamed node contains:/i, "shark", "salmon", "frog", "chimp"],
+        { anchor: asText.getByText(/chimp/i).first() },
       );
 
       await step(
@@ -800,12 +1075,21 @@ test.describe("Walk 7 — Reading area", () => {
           /checked/i,
           /not checked|unchecked/i,
         ],
+        {
+          anchor: page.getByRole("checkbox", {
+            name: "A change in a trait",
+          }),
+        },
       );
 
-      await step(walk, 10, "Tab", pressAction(nvda, "Tab"), [
-        "Check",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        10,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Check", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Check" }) },
+      );
     });
   });
 });
@@ -818,31 +1102,61 @@ async function runAssignmentFinishWalk(
   email: string,
   mode: "practice" | "test",
 ): Promise<void> {
-  await startWalk(page, nvda, link);
+  await startWalk(page, nvda, link, { firstKey: "browse", walk });
+  const assignmentHeading = page
+    .getByRole("heading", { level: 1, name: "Homework: NJ by hand" })
+    .first();
+  const emailInput = page.getByRole("textbox", { name: "Email address" });
+  const startButton = page.getByRole("button", { name: "Start", exact: true });
+  const finishButton = page.getByRole("button", { name: "Finish", exact: true });
 
-  await step(walk, 1, "Down", browseNextAction(nvda), [
-    ROLE.heading1,
-    "Homework: NJ by hand",
-  ]);
+  await step(
+    walk,
+    1,
+    "Down",
+    browseNextAction(nvda),
+    [ROLE.heading1, "Homework: NJ by hand"],
+    { anchor: assignmentHeading },
+  );
 
-  await step(walk, 2, "Down", browseNextAction(nvda), [
-    /Work through the joins and answer the graded tasks/i,
-    /This assignment is graded/i,
-  ]);
+  await step(
+    walk,
+    2,
+    "Down",
+    browseNextAction(nvda),
+    [
+      /Work through the joins and answer the graded tasks/i,
+      /This assignment is graded/i,
+    ],
+    { anchor: page.getByText(/This assignment is graded/i).first() },
+  );
 
-  await step(walk, 3, "Tab", pressAction(nvda, "Tab"), [
-    "Email address",
-    ROLE.edit,
-  ]);
+  await step(
+    walk,
+    3,
+    "Tab",
+    pressAction(nvda, "Tab"),
+    ["Email address", ROLE.edit],
+    { anchor: emailInput },
+  );
 
-  await step(walk, 4, `Type ${email}`, typeAction(nvda, email), [
-    /\S/,
-  ]);
+  await step(
+    walk,
+    4,
+    `Type ${email}`,
+    typeAction(nvda, email),
+    [/\S/],
+    { anchor: emailInput },
+  );
 
-  await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-    "Start",
-    ROLE.button,
-  ]);
+  await step(
+    walk,
+    5,
+    "Tab",
+    pressAction(nvda, "Tab"),
+    ["Start", ROLE.button],
+    { anchor: startButton },
+  );
 
   await step(
     walk,
@@ -857,6 +1171,7 @@ async function runAssignmentFinishWalk(
       })();
     },
     [ROLE.heading1, "Homework: NJ by hand"],
+    { anchor: assignmentHeading, syncFocus: true },
   );
 
   await step(
@@ -872,6 +1187,11 @@ async function runAssignmentFinishWalk(
       /Predict the pair joined at step 1/i,
       /Pick a cell on the matrix or two leaves on a tree/i,
     ],
+    {
+      anchor: page
+        .getByText(/Pick a cell on the matrix or two leaves on a tree/i)
+        .first(),
+    },
   );
 
   const firstCell = page
@@ -887,6 +1207,7 @@ async function runAssignmentFinishWalk(
       pressAction(nvda, "ArrowDown"),
     ),
     [ROLE.grid, /[A-Z], [A-Z]: \d+\.\d{3}/],
+    { anchor: firstCell },
   );
 
   await step(
@@ -907,6 +1228,7 @@ async function runAssignmentFinishWalk(
       "Finish",
       ROLE.button,
     ],
+    { anchor: finishButton },
   );
 
   const completeHeading = page.getByRole("heading", {
@@ -923,24 +1245,52 @@ async function runAssignmentFinishWalk(
       })();
     },
     [ROLE.heading2, "Assignment complete"],
+    { anchor: completeHeading, syncFocus: true },
   );
 
-  await step(walk, 11, "Down", browseNextAction(nvda), [
-    mode === "practice"
-      ? /Score: 0 of 3/i
-      : /Your answers are recorded in the completion code/i,
-  ]);
+  await step(
+    walk,
+    11,
+    "Down",
+    browseNextAction(nvda),
+    [
+      mode === "practice"
+        ? /Score: 0 of 3/i
+        : /Your answers are recorded in the completion code/i,
+    ],
+    {
+      anchor: page
+        .getByText(/Score: 0 of 3|Your answers are recorded in the completion code/i)
+        .first(),
+    },
+  );
 
-  await step(walk, 12, "Down", browseNextAction(nvda), [
-    /Copy this code and paste it where your instructor collects answers:/i,
-  ]);
+  await step(
+    walk,
+    12,
+    "Down",
+    browseNextAction(nvda),
+    [/Copy this code and paste it where your instructor collects answers:/i],
+    { anchor: page.locator(".assess-finish-instructions") },
+  );
 
-  await step(walk, 13, "Down", browseNextAction(nvda), [/NP1-[0-9A-Z-]+/]);
+  await step(
+    walk,
+    13,
+    "Down",
+    browseNextAction(nvda),
+    [/NP1-[0-9A-Z-]+/],
+    { anchor: page.locator(".assess-code") },
+  );
 
-  await step(walk, 14, "Tab", pressAction(nvda, "Tab"), [
-    "Copy code",
-    ROLE.button,
-  ]);
+  await step(
+    walk,
+    14,
+    "Tab",
+    pressAction(nvda, "Tab"),
+    ["Copy code", ROLE.button],
+    { anchor: page.getByRole("button", { name: "Copy code" }) },
+  );
 }
 
 test.describe("Walk 8 — Assignment start → Finish, practice mode", () => {
@@ -990,17 +1340,31 @@ test.describe("Walk 9 — Assignment start → Finish, test mode", () => {
 test.describe("Walk 10 — Embed mode with ?embed", () => {
   test("records NVDA speech for the embed-mode walk", async ({ page, nvda }) => {
     await recordWalk("Walk 10 — Embed mode with ?embed", nvda, async (walk) => {
-      await startWalk(page, nvda, EMBED_LINK);
+      await startWalk(page, nvda, EMBED_LINK, { firstKey: "browse", walk });
 
-      await step(walk, 1, "Down", browseNextAction(nvda), [
-        ROLE.heading1,
-        "Homework: NJ by hand",
-      ]);
+      const assignmentHeading = page
+        .getByRole("heading", { level: 1, name: "Homework: NJ by hand" })
+        .first();
+      const emailInput = page.getByRole("textbox", { name: "Email address" });
+      const openTab = page.getByRole("link", { name: "Open in a new tab" });
 
-      await step(walk, 2, "Tab", pressAction(nvda, "Tab"), [
-        "Email address",
-        ROLE.edit,
-      ]);
+      await step(
+        walk,
+        1,
+        "Down",
+        browseNextAction(nvda),
+        [ROLE.heading1, "Homework: NJ by hand"],
+        { anchor: assignmentHeading },
+      );
+
+      await step(
+        walk,
+        2,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Email address", ROLE.edit],
+        { anchor: emailInput },
+      );
 
       await step(
         walk,
@@ -1008,17 +1372,26 @@ test.describe("Walk 10 — Embed mode with ?embed", () => {
         "Type sr.embed@example.edu",
         typeAction(nvda, "sr.embed@example.edu"),
         [/\S/],
+        { anchor: emailInput },
       );
 
-      await step(walk, 4, "Tab", pressAction(nvda, "Tab"), [
-        "Start",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        4,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Start", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Start", exact: true }) },
+      );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Open in a new tab",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Open in a new tab", ROLE.link],
+        { anchor: openTab },
+      );
 
       await step(
         walk,
@@ -1034,22 +1407,39 @@ test.describe("Walk 10 — Embed mode with ?embed", () => {
           })();
         },
         [ROLE.heading1, "Homework: NJ by hand"],
+        { anchor: assignmentHeading, syncFocus: true },
       );
 
-      await step(walk, 7, "Down", browseNextAction(nvda), [
-        "Homework: NJ by hand",
-        /Practice · 0 of 2 graded tasks answered/i,
-      ]);
+      await step(
+        walk,
+        7,
+        "Down",
+        browseNextAction(nvda),
+        ["Homework: NJ by hand", /Practice · 0 of 2 graded tasks answered/i],
+        {
+          anchor: page
+            .getByText(/Practice · 0 of 2 graded tasks answered/i)
+            .first(),
+        },
+      );
 
-      await step(walk, 8, "Tab", pressAction(nvda, "Tab"), [
-        "Open in a new tab",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        8,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Open in a new tab", ROLE.link],
+        { anchor: openTab },
+      );
 
-      await step(walk, 9, "Tab", pressAction(nvda, "Tab"), [
-        "Finish",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        9,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Finish", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Finish", exact: true }) },
+      );
     });
   });
 });
@@ -1061,19 +1451,35 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
   }) => {
     await recordWalk("Walk 11 — Assignment inside an iframe", nvda, async (walk) => {
       const embedUrl = new URL(EMBED_LINK, baseUrl()).toString();
-      await startIframeWalk(page, nvda, embedUrl);
+      await startIframeWalk(page, nvda, embedUrl, {
+        firstKey: "browse",
+        walk,
+      });
       const frame = page.frameLocator("iframe");
 
-      await step(walk, 1, "Down", browseNextAction(nvda), [
-        ROLE.frame,
-        "Homework: NJ by hand",
-        "Homework: NJ by hand — NeoPhylo",
-      ]);
+      const assignmentHeading = frame
+        .getByRole("heading", { level: 1, name: "Homework: NJ by hand" })
+        .first();
+      const emailInput = frame.getByRole("textbox", { name: "Email address" });
+      const openTab = frame.getByRole("link", { name: "Open in a new tab" });
 
-      await step(walk, 2, "Tab into frame", pressAction(nvda, "Tab"), [
-        "Email address",
-        ROLE.edit,
-      ]);
+      await step(
+        walk,
+        1,
+        "Down",
+        browseNextAction(nvda),
+        [ROLE.frame, "Homework: NJ by hand", "Homework: NJ by hand — NeoPhylo"],
+        { anchor: page.locator("iframe") },
+      );
+
+      await step(
+        walk,
+        2,
+        "Tab into frame",
+        pressAction(nvda, "Tab"),
+        ["Email address", ROLE.edit],
+        { anchor: emailInput },
+      );
 
       await step(
         walk,
@@ -1084,6 +1490,7 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
           pressAction(nvda, "Tab"),
         ),
         ["Start", ROLE.button],
+        { anchor: frame.getByRole("button", { name: "Start", exact: true }) },
       );
 
       await step(
@@ -1099,17 +1506,26 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
           })();
         },
         [ROLE.heading1, "Homework: NJ by hand"],
+        { anchor: assignmentHeading, syncFocus: true },
       );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Open in a new tab",
-        ROLE.link,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Open in a new tab", ROLE.link],
+        { anchor: openTab },
+      );
 
-      await step(walk, 6, "Tab", pressAction(nvda, "Tab"), [
-        "Finish",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        6,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Finish", ROLE.button],
+        { anchor: frame.getByRole("button", { name: "Finish", exact: true }) },
+      );
 
       const completeHeading = frame.getByRole("heading", {
         name: "Assignment complete",
@@ -1125,20 +1541,44 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
           })();
         },
         [ROLE.heading2, "Assignment complete"],
+        { anchor: completeHeading, syncFocus: true },
       );
 
-      await step(walk, 8, "Down", browseNextAction(nvda), [/Score: 0 of 3/i]);
+      await step(
+        walk,
+        8,
+        "Down",
+        browseNextAction(nvda),
+        [/Score: 0 of 3/i],
+        { anchor: frame.getByText(/Score: 0 of 3/i).first() },
+      );
 
-      await step(walk, 9, "Down", browseNextAction(nvda), [
-        /Copy this code and paste it where your instructor collects answers:/i,
-      ]);
+      await step(
+        walk,
+        9,
+        "Down",
+        browseNextAction(nvda),
+        [/Copy this code and paste it where your instructor collects answers:/i],
+        { anchor: frame.locator(".assess-finish-instructions") },
+      );
 
-      await step(walk, 10, "Down", browseNextAction(nvda), [/NP1-[0-9A-Z-]+/]);
+      await step(
+        walk,
+        10,
+        "Down",
+        browseNextAction(nvda),
+        [/NP1-[0-9A-Z-]+/],
+        { anchor: frame.locator(".assess-code") },
+      );
 
-      await step(walk, 11, "Tab", pressAction(nvda, "Tab"), [
-        "Copy code",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        11,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Copy code", ROLE.button],
+        { anchor: frame.getByRole("button", { name: "Copy code" }) },
+      );
     });
   });
 });
@@ -1146,35 +1586,62 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
 test.describe("Walk 12 — Grade page, CSV loading and results", () => {
   test("records NVDA speech for the grade-page walk", async ({ page, nvda }) => {
     await recordWalk("Walk 12 — Grade page, CSV loading and results", nvda, async (walk) => {
-      await startWalk(page, nvda, "/?grade");
+      await startWalk(page, nvda, "/?grade", { firstKey: "browse", walk });
 
-      await step(walk, 1, "Down", browseNextAction(nvda), [
-        ROLE.heading1,
-        "Grade",
-      ]);
+      await step(
+        walk,
+        1,
+        "Down",
+        browseNextAction(nvda),
+        [ROLE.heading1, "Grade"],
+        { anchor: page.getByRole("heading", { level: 1, name: "Grade" }) },
+      );
 
-      await step(walk, 2, "Down", browseNextAction(nvda), [
-        /Student data stays in the instructor's browser/i,
-        /nothing is uploaded or stored/i,
-      ]);
+      await step(
+        walk,
+        2,
+        "Down",
+        browseNextAction(nvda),
+        [
+          /Student data stays in the instructor's browser/i,
+          /nothing is uploaded or stored/i,
+        ],
+        {
+          anchor: page
+            .getByText(/Student data stays in the instructor's browser/i)
+            .first(),
+        },
+      );
 
-      await step(walk, 3, "Tab", pressAction(nvda, "Tab"), [
-        "Assignment link",
-        ROLE.edit,
-      ]);
+      await step(
+        walk,
+        3,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Assignment link", ROLE.edit],
+        { anchor: page.getByRole("textbox", { name: "Assignment link" }) },
+      );
 
-      await step(walk, 4, "Tab", pressAction(nvda, "Tab"), [
-        "Load assignment",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        4,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Load assignment", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Load assignment" }) },
+      );
 
       const fileInput = page.locator(
         'input[aria-label="Choose assignment and CSV files"]',
       );
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Choose assignment and CSV files",
-        /button|edit/i,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Choose assignment and CSV files", /button|edit/i],
+        { anchor: fileInput },
+      );
 
       const loadStatus = page.locator("main > .grade-status");
       await step(
@@ -1195,29 +1662,48 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
           /Loaded moodle-responses\.csv/i,
           /Confirm the columns before grading/i,
         ],
+        { anchor: fileInput },
       );
 
-      await step(walk, 7, "Tab", pressAction(nvda, "Tab"), [
-        "Student ID column",
-        "Email address — column 3",
-        ROLE.comboBox,
-      ]);
+      await step(
+        walk,
+        7,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Student ID column", "Email address — column 3", ROLE.comboBox],
+        { anchor: page.getByRole("combobox", { name: "Student ID column" }) },
+      );
 
-      await step(walk, 8, "Tab", pressAction(nvda, "Tab"), [
-        "Completion-code column",
-        "Response 1 — column 9",
-        ROLE.comboBox,
-      ]);
+      await step(
+        walk,
+        8,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Completion-code column", "Response 1 — column 9", ROLE.comboBox],
+        {
+          anchor: page.getByRole("combobox", {
+            name: "Completion-code column",
+          }),
+        },
+      );
 
-      await step(walk, 9, "Tab", pressAction(nvda, "Tab"), [
-        "Scoring rule",
-        ROLE.comboBox,
-      ]);
+      await step(
+        walk,
+        9,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Scoring rule", ROLE.comboBox],
+        { anchor: page.getByRole("combobox", { name: "Scoring rule" }) },
+      );
 
-      await step(walk, 10, "Tab", pressAction(nvda, "Tab"), [
-        "Grade responses",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        10,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Grade responses", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Grade responses" }) },
+      );
 
       const gradeStatus = page.locator("main > .grade-status");
       await step(
@@ -1233,18 +1719,30 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
           })();
         },
         [/Grading complete: 3 students/i],
+        { anchor: page.getByRole("button", { name: "Grade responses" }) },
       );
 
-      await step(walk, 12, "Tab to results", pressAction(nvda, "Tab"), [
-        "Grading results",
-        ROLE.table,
-        "Student ID",
-        "Score",
-        "Flags",
-        "Task 1",
-        "Task 2",
-        "Other codes",
-      ]);
+      await step(
+        walk,
+        12,
+        "Tab to results",
+        pressAction(nvda, "Tab"),
+        [
+          "Grading results",
+          ROLE.table,
+          "Student ID",
+          "Score",
+          "Flags",
+          "Task 1",
+          "Task 2",
+          "Other codes",
+        ],
+        {
+          anchor: page.getByRole("region", {
+            name: "Scrollable grading results",
+          }),
+        },
+      );
 
       await step(
         walk,
@@ -1257,12 +1755,21 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
           /first correct, final correct/i,
           /none/i,
         ],
+        {
+          anchor: page.getByRole("region", {
+            name: "Scrollable grading results",
+          }),
+        },
       );
 
-      await step(walk, 14, "Tab", pressAction(nvda, "Tab"), [
-        "Download results CSV",
-        ROLE.button,
-      ]);
+      await step(
+        walk,
+        14,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Download results CSV", ROLE.button],
+        { anchor: page.getByRole("button", { name: "Download results CSV" }) },
+      );
     });
   });
 });
@@ -1271,12 +1778,15 @@ test.describe("Walk 13 — Header at 1920×1080, full icon tray", () => {
   test("records NVDA speech for the wide-header walk", async ({ page, nvda }) => {
     await recordWalk("Walk 13 — Header at 1920×1080, full icon tray", nvda, async (walk) => {
       await startWalk(page, nvda, "/?lesson=nj-basics", {
-        width: 1920,
-        height: 1080,
+        viewport: { width: 1920, height: 1080 },
+        firstKey: "tab",
+        walk,
       });
       const nav = page.getByRole("navigation", { name: "Header navigation" });
 
-      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED);
+      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED, {
+        anchor: skipLink(page),
+      });
 
       const tray = [
         nav.getByRole("button", { name: "Lessons", exact: true }),
@@ -1311,6 +1821,10 @@ test.describe("Walk 13 — Header at 1920×1080, full icon tray", () => {
           await expect(menu).toBeVisible();
         },
         ["Guides", ROLE.menu],
+        {
+          anchor: menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
+          syncFocus: true,
+        },
       );
 
       await step(
@@ -1323,13 +1837,17 @@ test.describe("Walk 13 — Header at 1920×1080, full icon tray", () => {
           await expect(guides).toBeFocused();
         },
         ["Guides", ROLE.button],
+        { anchor: guides },
       );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Dark mode",
-        ROLE.toggleButton,
-        /not pressed/i,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Dark mode", ROLE.toggleButton, /not pressed/i],
+        { anchor: page.getByRole("button", { name: "Dark mode" }).first() },
+      );
 
       const mode = page.getByRole("radiogroup", { name: "Mode" });
       const lesson = mode.getByRole("radio", { name: "Lesson" });
@@ -1348,12 +1866,15 @@ test.describe("Walk 14 — Header at 1024×768, medium header", () => {
   test("records NVDA speech for the medium-header walk", async ({ page, nvda }) => {
     await recordWalk("Walk 14 — Header at 1024×768, medium header", nvda, async (walk) => {
       await startWalk(page, nvda, "/?lesson=nj-basics", {
-        width: 1024,
-        height: 768,
+        viewport: { width: 1024, height: 768 },
+        firstKey: "tab",
+        walk,
       });
       const nav = page.getByRole("navigation", { name: "Header navigation" });
 
-      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED);
+      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED, {
+        anchor: skipLink(page),
+      });
 
       const tray = [
         nav.getByRole("button", { name: "Lessons", exact: true }),
@@ -1379,6 +1900,10 @@ test.describe("Walk 14 — Header at 1024×768, medium header", () => {
           await expect(menu).toBeVisible();
         },
         ["More", ROLE.menu, "Reading trees", "Accessibility report"],
+        {
+          anchor: menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
+          syncFocus: true,
+        },
       );
 
       await step(
@@ -1391,13 +1916,17 @@ test.describe("Walk 14 — Header at 1024×768, medium header", () => {
           await expect(more).toBeFocused();
         },
         ["More", ROLE.button],
+        { anchor: more },
       );
 
-      await step(walk, 5, "Tab", pressAction(nvda, "Tab"), [
-        "Dark mode",
-        ROLE.toggleButton,
-        /not pressed/i,
-      ]);
+      await step(
+        walk,
+        5,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Dark mode", ROLE.toggleButton, /not pressed/i],
+        { anchor: page.getByRole("button", { name: "Dark mode" }).first() },
+      );
 
       const mode = page.getByRole("radiogroup", { name: "Mode" });
       const lesson = mode.getByRole("radio", { name: "Lesson" });
@@ -1416,12 +1945,15 @@ test.describe("Walk 15 — Header at 768×1024, narrow header", () => {
   test("records NVDA speech for the narrow-header walk", async ({ page, nvda }) => {
     await recordWalk("Walk 15 — Header at 768×1024, narrow header", nvda, async (walk) => {
       await startWalk(page, nvda, "/?lesson=nj-basics", {
-        width: 768,
-        height: 1024,
+        viewport: { width: 768, height: 1024 },
+        firstKey: "tab",
+        walk,
       });
       const nav = page.getByRole("navigation", { name: "Header navigation" });
 
-      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED);
+      await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED, {
+        anchor: skipLink(page),
+      });
 
       const tray = [
         nav.getByRole("button", { name: "Lessons", exact: true }),
@@ -1446,6 +1978,10 @@ test.describe("Walk 15 — Header at 768×1024, narrow header", () => {
           await expect(menu).toBeVisible();
         },
         ["More", ROLE.menu, "Coming from PHYLIP?"],
+        {
+          anchor: menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
+          syncFocus: true,
+        },
       );
 
       await step(
@@ -1464,6 +2000,7 @@ test.describe("Walk 15 — Header at 768×1024, narrow header", () => {
           "Accessibility report",
           "Help",
         ],
+        { anchor: menu.getByRole("menuitem", { name: "Help" }) },
       );
 
       await step(
@@ -1476,13 +2013,17 @@ test.describe("Walk 15 — Header at 768×1024, narrow header", () => {
           await expect(more).toBeFocused();
         },
         ["More", ROLE.button],
+        { anchor: more },
       );
 
-      await step(walk, 6, "Tab", pressAction(nvda, "Tab"), [
-        "Dark mode",
-        ROLE.toggleButton,
-        /not pressed/i,
-      ]);
+      await step(
+        walk,
+        6,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Dark mode", ROLE.toggleButton, /not pressed/i],
+        { anchor: page.getByRole("button", { name: "Dark mode" }).first() },
+      );
 
       const mode = page.getByRole("radiogroup", { name: "Mode" });
       const lesson = mode.getByRole("radio", { name: "Lesson" });
@@ -1506,17 +2047,27 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
       nvda,
       async (walk) => {
         await startWalk(page, nvda, "/?lesson=nj-basics", {
-          width: 360,
-          height: 740,
+          viewport: { width: 360, height: 740 },
+          firstKey: "tab",
+          walk,
         });
 
-        await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED);
+        await step(walk, 1, "Tab", pressAction(nvda, "Tab"), SKIP_EXPECTED, {
+          anchor: skipLink(page),
+        });
 
-        await step(walk, 2, "Tab", pressAction(nvda, "Tab"), [
-          "Menu",
-          ROLE.button,
-          /collapsed|not expanded|expanded false/i,
-        ]);
+        await step(
+          walk,
+          2,
+          "Tab",
+          pressAction(nvda, "Tab"),
+          ["Menu", ROLE.button, /collapsed|not expanded|expanded false/i],
+          {
+            anchor: page
+              .getByRole("button", { name: "Menu", exact: true })
+              .first(),
+          },
+        );
 
         const sheet = page.getByRole("dialog", { name: "Menu" });
         await step(
@@ -1528,6 +2079,10 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
             await expect(sheet).toBeVisible();
           },
           ["Menu", ROLE.dialog, "Close menu"],
+          {
+            anchor: sheet.getByRole("button", { name: "Close menu" }),
+            syncFocus: true,
+          },
         );
 
         const tile = (name: string) =>
@@ -1618,6 +2173,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
             }
           },
           ["Menu", ROLE.dialog],
+          { anchor: sheet },
         );
 
         const lessonsSheet = page.getByRole("dialog", { name: "Lessons" });
@@ -1639,6 +2195,10 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
             "How Neighbor-Joining works",
             /current page/i,
           ],
+          {
+            anchor: lessonsSheet.locator(".phone-sheet-pick").first(),
+            syncFocus: true,
+          },
         );
 
         const menuSheet = page.getByRole("dialog", { name: "Menu" });
@@ -1657,6 +2217,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
             await expect(menuSheet).toBeVisible();
           },
           ["Menu", ROLE.dialog, "Lessons"],
+          { anchor: tile("Lessons"), syncFocus: true },
         );
 
         const menuButton = page.getByRole("button", {
@@ -1673,6 +2234,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
             await expect(menuButton).toBeFocused();
           },
           ["Menu", ROLE.button, /collapsed|not expanded|expanded false/i],
+          { anchor: menuButton },
         );
       },
       "Touch emulation is requested with Playwright `hasTouch: true`. Guidepup sends the walk's keyboard commands; it does not synthesize touch input.",

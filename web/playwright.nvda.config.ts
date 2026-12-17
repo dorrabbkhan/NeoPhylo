@@ -42,6 +42,7 @@ export default defineConfig({
   ...screenReaderConfig,
   testDir: "sr-nvda",
   testMatch: "**/*.nvda.ts",
+  globalSetup: "./sr-nvda/global-setup.ts",
   workers: 1,
   retries: 0,
   timeout: 600_000,
