@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { nvdaTest } from "@guidepup/playwright";
 import { expect } from "@playwright/test";
-import type { Locator, Page } from "@playwright/test";
+import type { FrameLocator, Locator, Page } from "@playwright/test";
 
 import {
   beginWalk,
@@ -36,8 +36,13 @@ test.use({
     capture: true,
     settings: {
       // Harness-only deterministic start: a scripted user interrupts automatic
-      // say-all before it can move the browse caret through the page.
-      virtualBuffers: { autoSayAllOnPageLoad: false },
+      // say-all before it can move the browse caret through the page. Mode
+      // changes are spoken rather than earcon-only so the harness can verify
+      // the browse/focus state before sending browse-mode keys.
+      virtualBuffers: {
+        autoSayAllOnPageLoad: false,
+        passThroughAudioIndication: false,
+      },
     },
   },
 });
@@ -72,13 +77,16 @@ const ROLE = {
   checkbox: /\bcheck box\b|\bcheckbox\b/i,
   comboBox: /\bcombo box\b|\bcombobox\b/i,
   edit: /\bedit\b/i,
-  grid: /\bgrid\b/i,
+  // Firefox exposes the ARIA grid to NVDA's browse buffer as a table; run 4
+  // consistently says "Distance matrix, table" and never the literal word grid.
+  grid: /\b(?:grid|table)\b/i,
   dialog: /\bdialog\b/i,
   menu: /\bmenu\b/i,
   frame: /\bframe\b|\biframe\b/i,
-  heading1: /\bheading level 1\b/i,
-  heading2: /\bheading level 2\b/i,
-  heading3: /\bheading level 3\b/i,
+  region: /\bregion\b/i,
+  heading1: /\bheading,? level 1\b/i,
+  heading2: /\bheading,? level 2\b/i,
+  heading3: /\bheading,? level 3\b/i,
   graphic: /\bgraphic\b|\bimage\b/i,
   table: /\btable\b/i,
 } as const;
@@ -122,6 +130,30 @@ function skipLink(page: Page): Locator {
   return page.getByRole("link", { name: "Skip to content" }).first();
 }
 
+async function frameActiveElementNote(frame: FrameLocator): Promise<string> {
+  return frame.locator("body").evaluate((body) => {
+    const el = body.ownerDocument.activeElement;
+    if (!(el instanceof HTMLElement)) {
+      return "frame activeElement after Tab: none";
+    }
+    const text = (
+      el.getAttribute("aria-label") ??
+      el.textContent ??
+      ""
+    )
+      .replaceAll(/\s+/g, " ")
+      .trim()
+      .slice(0, 80);
+    return [
+      `frame activeElement after Tab: ${el.tagName}`,
+      ...(el.id === "" ? [] : [`#${el.id}`]),
+      `role=${el.getAttribute("role") ?? "(none)"}`,
+      `tabindex=${el.getAttribute("tabindex") ?? "(none)"}`,
+      ...(text === "" ? [] : [`text="${text}"`]),
+    ].join(" ");
+  });
+}
+
 test.describe("Walk 1 — Lesson", () => {
   test("records NVDA speech for the lesson walk", async ({ page, nvda }) => {
     await recordWalk("Walk 1 — Lesson", nvda, async (walk) => {
@@ -159,11 +191,10 @@ test.describe("Walk 1 — Lesson", () => {
       await step(
         walk,
         4,
-        "`Shift+H` only when checking the title; then `Ctrl+Home`, `Tab`, `Enter`",
+        "`Shift+H` only when checking the title; then `Ctrl+Home`, `Enter`",
         sequenceActions(
           performAction(nvda, nvda.keyboardCommands.moveToPreviousHeading),
           pressAction(nvda, "Control+Home"),
-          pressAction(nvda, "Tab"),
           pressAction(nvda, "Enter"),
         ),
         [
@@ -231,17 +262,22 @@ test.describe("Walk 1 — Lesson", () => {
           /not pressed/i,
           /step 1 of 4/i,
         ],
-        { anchor: page.getByRole("button", { name: "Math" }).first() },
+        { anchor: page.getByRole("button", { name: "Concept" }).first() },
       );
 
+      const nextStep = page.getByRole("button", { name: "Next step" }).first();
       await step(
         walk,
         9,
         "Tab four times",
-        sequenceActions(
-          pressAction(nvda, "Tab", 4),
-          pressAction(nvda, "Enter"),
-        ),
+        async () => {
+          await pressAction(nvda, "Tab", 4)();
+          // The scripted Enter is only for "Next step". If a mismatch left
+          // sequential focus elsewhere, fail before Enter rather than
+          // activating whichever link or control happens to own focus.
+          await expect(nextStep).toBeFocused();
+          await pressAction(nvda, "Enter")();
+        },
         [
           "Math",
           /not pressed/i,
@@ -252,7 +288,7 @@ test.describe("Walk 1 — Lesson", () => {
           /Four clusters remain/i,
         ],
         {
-          anchor: page.getByRole("button", { name: "Next step" }).first(),
+          anchor: nextStep,
           syncFocus: true,
         },
       );
@@ -403,8 +439,8 @@ test.describe("Walk 3 — Library", () => {
       await step(
         walk,
         1,
-        "Down ×3",
-        browseNextAction(nvda, 3),
+        "Down ×4",
+        browseNextAction(nvda, 4),
         [
           "Back to NeoPhylo",
           "Instructor guide",
@@ -446,9 +482,14 @@ test.describe("Walk 3 — Library", () => {
       await step(
         walk,
         3,
-        "H",
-        performAction(nvda, nvda.keyboardCommands.moveToNextHeading),
-        [ROLE.heading3, "Neighbor-Joining, by hand"],
+        "H twice",
+        performAction(nvda, nvda.keyboardCommands.moveToNextHeading, 2),
+        [
+          ROLE.heading2,
+          "Lessons",
+          ROLE.heading3,
+          "Neighbor-Joining, by hand",
+        ],
         {
           anchor: page.getByRole("heading", {
             level: 3,
@@ -460,8 +501,12 @@ test.describe("Walk 3 — Library", () => {
       await step(
         walk,
         4,
-        "Down",
-        browseNextAction(nvda),
+        "Down until the summary sentence",
+        browseUntilAction(
+          nvda,
+          /Predict which pair Neighbor-Joining joins/i,
+          12,
+        ),
         [
           /Lesson\s+Intro/i,
           /About 20 min/i,
@@ -532,8 +577,8 @@ test.describe("Walk 4 — Labs", () => {
       await step(
         walk,
         1,
-        "Down ×3",
-        browseNextAction(nvda, 3),
+        "Down ×4",
+        browseNextAction(nvda, 4),
         [
           "Back to NeoPhylo",
           "Instructor guide",
@@ -547,9 +592,14 @@ test.describe("Walk 4 — Labs", () => {
       await step(
         walk,
         2,
-        "H",
-        performAction(nvda, nvda.keyboardCommands.moveToNextHeading),
-        [ROLE.heading3, "dnadist → neighbor (F84)"],
+        "H twice",
+        performAction(nvda, nvda.keyboardCommands.moveToNextHeading, 2),
+        [
+          ROLE.heading2,
+          "PHYLIP labs",
+          ROLE.heading3,
+          "dnadist → neighbor (F84)",
+        ],
         {
           anchor: page.getByRole("heading", {
             level: 3,
@@ -561,8 +611,8 @@ test.describe("Walk 4 — Labs", () => {
       await step(
         walk,
         3,
-        "Down",
-        browseNextAction(nvda),
+        "Down until the summary sentence",
+        browseUntilAction(nvda, /Run dnadist's F84 distances/i, 12),
         [
           /PHYLIP lab/i,
           "dnadist",
@@ -655,8 +705,8 @@ test.describe("Walk 5 — Instructor guide", () => {
       await step(
         walk,
         1,
-        "Down ×3",
-        browseNextAction(nvda, 3),
+        "Down ×4",
+        browseNextAction(nvda, 4),
         [
           "Back to NeoPhylo",
           "Library",
@@ -771,9 +821,9 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
       await step(
         walk,
         1,
-        "Down",
-        browseNextAction(nvda),
-        [ROLE.heading1, "Assignment builder"],
+        "Down ×2",
+        browseNextAction(nvda, 2),
+        ["Back to NeoPhylo", ROLE.heading1, "Assignment builder"],
         {
           anchor: page.getByRole("heading", {
             level: 1,
@@ -1046,7 +1096,7 @@ test.describe("Walk 7 — Reading area", () => {
             await expect(asText).toBeFocused();
           })();
         },
-        ["Hide text", /expanded/i, "Tree as text"],
+        ["Tree as text", ROLE.region],
         { anchor: asText, syncFocus: true },
       );
 
@@ -1480,7 +1530,10 @@ test.describe("Walk 11 — Assignment inside an iframe", () => {
         "Tab into frame",
         pressAction(nvda, "Tab"),
         ["Email address", ROLE.edit],
-        { anchor: emailInput },
+        {
+          anchor: emailInput,
+          additionalNotes: () => frameActiveElementNote(frame),
+        },
       );
 
       await step(
@@ -1729,16 +1782,7 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
         12,
         "Tab to results",
         pressAction(nvda, "Tab"),
-        [
-          "Grading results",
-          ROLE.table,
-          "Student ID",
-          "Score",
-          "Flags",
-          "Task 1",
-          "Task 2",
-          "Other codes",
-        ],
+        ["Scrollable grading results", ROLE.region],
         {
           anchor: page.getByRole("region", {
             name: "Scrollable grading results",
@@ -1749,8 +1793,8 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
       await step(
         walk,
         13,
-        "Arrow through first row",
-        pressAction(nvda, "ArrowRight", 4),
+        "Down through the first row",
+        browseUntilAction(nvda, /first correct, final correct/i, 20),
         [
           "ana.lopez@uni.example",
           "3 / 3",
@@ -1758,8 +1802,8 @@ test.describe("Walk 12 — Grade page, CSV loading and results", () => {
           /none/i,
         ],
         {
-          anchor: page.getByRole("region", {
-            name: "Scrollable grading results",
+          anchor: page.getByRole("rowheader", {
+            name: "ana.lopez@uni.example",
           }),
         },
       );
@@ -1822,7 +1866,7 @@ test.describe("Walk 13 — Header at 1920×1080, full icon tray", () => {
           await pressAction(nvda, "Enter")();
           await expect(menu).toBeVisible();
         },
-        ["Guides", ROLE.menu],
+        ["Coming from PHYLIP?, 1 of 2"],
         {
           anchor: menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
           syncFocus: true,
@@ -1901,7 +1945,7 @@ test.describe("Walk 14 — Header at 1024×768, medium header", () => {
           await pressAction(nvda, "Enter")();
           await expect(menu).toBeVisible();
         },
-        ["More", ROLE.menu, "Reading trees", "Accessibility report"],
+        ["Coming from PHYLIP?, 1 of 5"],
         {
           anchor: menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
           syncFocus: true,
@@ -1979,7 +2023,7 @@ test.describe("Walk 15 — Header at 768×1024, narrow header", () => {
           await pressAction(nvda, "Enter")();
           await expect(menu).toBeVisible();
         },
-        ["More", ROLE.menu, "Coming from PHYLIP?"],
+        ["Coming from PHYLIP?, 1 of 10"],
         {
           anchor: menu.getByRole("menuitem", { name: "Coming from PHYLIP?" }),
           syncFocus: true,
@@ -2174,7 +2218,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
               }
             }
           },
-          ["Menu", ROLE.dialog],
+          ["Close menu", ROLE.button],
           { anchor: sheet },
         );
 
@@ -2209,12 +2253,9 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
           10,
           "Enter on Back",
           async () => {
-            await tabToAction(
-              page,
-              nvda,
-              lessonsSheet.getByRole("button", { name: "Back" }),
-              12,
-            )();
+            const back = lessonsSheet.getByRole("button", { name: "Back" });
+            await tabToAction(page, nvda, back, 12)();
+            await expect(back).toBeFocused();
             await pressAction(nvda, "Enter")();
             await expect(menuSheet).toBeVisible();
           },

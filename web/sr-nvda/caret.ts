@@ -13,6 +13,13 @@ export interface SpeechWait {
   capped: boolean;
 }
 
+/** The harness makes mode changes spoken (rather than earcons) only so its
+ * NVDA+Space state probe can observe them. Those probe/state utterances are
+ * harness noise, not content speech the walk expectations should consume. */
+export function isHarnessModeSpeech(phrase: string): boolean {
+  return /^(?:browse|focus) mode\.?$/i.test(phrase.trim());
+}
+
 /** Poll until NVDA's spoken log has been unchanged for 600 ms, capped so a
  * say-all or continuously updating live region cannot suspend the walk. */
 export async function waitForStableSpeech(
@@ -40,6 +47,28 @@ export async function waitForStableSpeech(
     }
   }
   return { spoken: last, capped: true };
+}
+
+/** Give an empty browse-mode capture one bounded late-appearance check, then
+ * wait for whatever appeared to settle. This is a recheck of the same speech
+ * log, not a repeated scripted key. */
+export async function waitForLateSpeech(
+  nvda: Nvda,
+  appearCapMs = 1_500,
+): Promise<SpeechWait> {
+  const deadline = Date.now() + appearCapMs;
+  while (Date.now() < deadline) {
+    const current = await nvda.spokenPhraseLog();
+    if (
+      current.some(
+        (phrase) => phrase.trim().length > 0 && !isHarnessModeSpeech(phrase),
+      )
+    ) {
+      return waitForStableSpeech(nvda, 2_000);
+    }
+    await delay(120);
+  }
+  return { spoken: await nvda.spokenPhraseLog(), capped: false };
 }
 
 function errorMessage(cause: unknown): string {
@@ -190,7 +219,9 @@ export async function describeAnchor(target: Locator): Promise<string> {
   }
 }
 
-/** Re-anchor both DOM focus and NVDA's browse caret after a mismatch. */
+/** Re-anchor both DOM focus and NVDA's browse caret after a mismatch. The
+ * outside transition is deliberate: without it NVDA can ignore focus on a
+ * heading/region/container when the browse caret is already inside it. */
 export async function reAnchorToTarget(nvda: Nvda, target: Locator): Promise<void> {
-  await syncBrowseCursorToFocus(nvda, target);
+  await syncBrowseCursorToFocus(nvda, target, { viaOutside: true });
 }

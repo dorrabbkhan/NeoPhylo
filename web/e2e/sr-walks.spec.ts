@@ -101,7 +101,8 @@ test.describe("Walk 1 — Lesson", () => {
       )
       .toBe(true);
     await resetFocusToDocumentTop(page);
-    await page.keyboard.press("Control+Home");
+    // Browser focus has no browse caret: this first Tab is the tree-test
+    // equivalent of NVDA's Ctrl+Home landing directly on the skip link.
     await page.keyboard.press("Tab");
     await expectFocused(skip, "Skip to content");
     await page.keyboard.press("Enter");
@@ -346,6 +347,14 @@ test.describe("Walk 3 — Library", () => {
     });
     await expect(cardTitle).toBeVisible();
     await expect(cardTitle.locator("a")).toHaveCount(0);
+    await expectAriaOrder(
+      main,
+      [
+        '- heading "Lessons" [level=2]',
+        '- heading "Neighbor-Joining, by hand" [level=3]',
+      ],
+      "Walk 3 step 3 section heading before card heading",
+    );
 
     // Walk 3 step 4
     await expectAriaOrder(
@@ -421,6 +430,14 @@ test.describe("Walk 4 — Labs", () => {
     });
     await expect(title).toBeVisible();
     await expect(title.locator("a")).toHaveCount(0);
+    await expectAriaOrder(
+      main,
+      [
+        '- heading "PHYLIP labs" [level=2]',
+        '- heading "dnadist → neighbor (F84)" [level=3]',
+      ],
+      "Walk 4 step 2 section heading before card heading",
+    );
 
     // Walk 4 step 3
     await expectAriaOrder(
@@ -609,8 +626,11 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
     // Walk 6 step 1
     await expectAriaOrder(
       page.locator("main"),
-      [/heading "Assignment builder" \[level=1\]/],
-      "Walk 6 step 1 builder heading",
+      [
+        '- link "Back to NeoPhylo"',
+        '- heading "Assignment builder" [level=1]',
+      ],
+      "Walk 6 step 1 builder heading order",
     );
 
     // Walk 6 step 2

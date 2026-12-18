@@ -14,10 +14,13 @@ import {
 import {
   describeAnchor,
   interruptSpeech,
+  isHarnessModeSpeech,
   reAnchorToTarget,
   syncBrowseCursorToFocus,
+  waitForLateSpeech,
   waitForStableSpeech,
 } from "./caret";
+import { recoverIfLeftApp } from "./navigation";
 import { writeWalkTranscript } from "./transcript";
 import type { StepRecord } from "./transcript";
 
@@ -52,6 +55,8 @@ export interface WalkContext {
   /** Runtime-only page used by the foreground guard; transcript.ts deliberately
    * serialises only title/note/steps. */
   page?: Page;
+  /** Runtime-only normal-walk URL used by the external-navigation guard. */
+  homeUrl?: string;
 }
 
 export interface StepOptions {
@@ -69,6 +74,9 @@ export interface StepOptions {
    * speech. Use for navigations that do not manage focus; focusing their
    * heading instead would wrongly move sequential focus past the header links. */
   syncTop?: boolean;
+  /** Optional diagnostic probe whose result is written as a transcript note.
+   * It runs after the scripted action and must not change browser or NVDA state. */
+  additionalNotes?: () => Promise<string | readonly string[] | undefined>;
 }
 
 export interface StartWalkOptions {
@@ -189,8 +197,42 @@ export async function step(
   } catch (cause) {
     error = errorMessage(cause);
   }
-  const wait = await waitForStableSpeech(walk.nvda);
-  const spoken = wait.spoken.filter((phrase) => phrase.trim().length > 0);
+
+  let leftApp = await recoverIfLeftApp(guardPage, walk.homeUrl);
+  const diagnosticNotes: string[] = [];
+  if (options.additionalNotes !== undefined) {
+    try {
+      const collected = await options.additionalNotes();
+      if (typeof collected === "string") diagnosticNotes.push(collected);
+      else if (collected !== undefined) diagnosticNotes.push(...collected);
+    } catch (cause) {
+      diagnosticNotes.push(`diagnostic note probe failed: ${errorMessage(cause)}`);
+    }
+  }
+
+  let wait = await waitForStableSpeech(walk.nvda);
+  let speechArrivedOnRecheck = false;
+  if (
+    action.expectSpeech === true &&
+    wait.spoken.every(
+      (phrase) => phrase.trim().length === 0 || isHarnessModeSpeech(phrase),
+    )
+  ) {
+    const rechecked = await waitForLateSpeech(walk.nvda);
+    speechArrivedOnRecheck = rechecked.spoken.some(
+      (phrase) => phrase.trim().length > 0 && !isHarnessModeSpeech(phrase),
+    );
+    wait = rechecked;
+  }
+  // A same-tab external navigation can commit while speech capture is still
+  // settling; check again after the capture window, not only immediately after
+  // the key action.
+  if (leftApp === undefined) {
+    leftApp = await recoverIfLeftApp(guardPage, walk.homeUrl);
+  }
+  const spoken = wait.spoken.filter(
+    (phrase) => phrase.trim().length > 0 && !isHarnessModeSpeech(phrase),
+  );
   let ok = error === undefined;
   if (error !== undefined) {
     expect.soft(
@@ -218,6 +260,21 @@ export async function step(
     ...(foregroundNotes.length === 0 ? {} : { notes: foregroundNotes }),
   };
   if (wait.capped) addMarker(stepRecord, "speech still running at cap");
+  if (speechArrivedOnRecheck) {
+    addMarker(stepRecord, "speech arrived on re-capture");
+  } else if (action.expectSpeech === true && spoken.length === 0) {
+    addMarker(stepRecord, "no speech after re-capture");
+  }
+  if (leftApp !== undefined) {
+    addMarker(stepRecord, `left the app — ${leftApp.leftUrl}`);
+    addNote(
+      stepRecord,
+      leftApp.returned
+        ? "returned to the walk URL before continuing"
+        : `return to the walk URL failed${leftApp.error === undefined ? "" : `: ${leftApp.error}`}`,
+    );
+  }
+  for (const note of diagnosticNotes) addNote(stepRecord, note);
   walk.steps.push(stepRecord);
   writeWalkTranscript(walk);
 

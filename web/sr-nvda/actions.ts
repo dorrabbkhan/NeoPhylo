@@ -12,6 +12,9 @@ export type Nvda = NVDAPlaywright;
 export interface WalkAction {
   (): Promise<void>;
   anchor?: Locator;
+  /** Browse-mode speech can lag a keypress; silence in these actions gets one
+   * late-log recheck before the transcript declares "(no speech captured)". */
+  expectSpeech?: boolean;
 }
 
 /** True when this exact element owns DOM focus, including inside a frame. */
@@ -19,6 +22,35 @@ async function isFocused(target: Locator): Promise<boolean> {
   return target
     .evaluate((el) => el.ownerDocument.activeElement === el)
     .catch(() => false);
+}
+
+/** Put NVDA into browse mode using NVDA+Space as the state probe. This is
+ * necessary because Guidepup's Firefox negotiation toggles the mode twice
+ * after an exploratory Tab: when that Tab lands in an edit control, the second
+ * toggle can leave manual focus mode on, and manual focus mode survives later
+ * focus changes. Each toggle announces the mode it entered (the harness
+ * disables NVDA's earcon-only indication); toggling back into browse mode also
+ * re-enables NVDA's automatic focus-mode switching. */
+export async function ensureBrowseMode(nvda: Nvda): Promise<void> {
+  const heard: string[] = [];
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
+    const before = (await nvda.spokenPhraseLog()).length;
+    await nvda.perform(nvda.keyboardCommands.toggleBetweenBrowseAndFocusMode, {
+      capture: "initial",
+    });
+    const speech = (await nvda.spokenPhraseLog())
+      .slice(before)
+      .join("\n")
+      .trim();
+    if (speech !== "") heard.push(speech);
+    // Do not clear the log here: composite steps may already have captured
+    // scripted speech. The transcript writer filters the exact harness-only
+    // "Browse mode"/"Focus mode" probe utterances instead.
+    if (/\bbrowse mode\b/i.test(speech)) return;
+  }
+  throw new Error(
+    `NVDA+Space state check did not reach browse mode after four toggles; heard: ${heard.join(" | ") || "(no mode speech)"}`,
+  );
 }
 
 /** Press one focus-mode key through NVDA, `count` times. */
@@ -47,27 +79,35 @@ export function performAction(
   command: WindowsKeyCodeCommand,
   count = 1,
 ): WalkAction {
-  return async () => {
+  const action: WalkAction = async () => {
+    await ensureBrowseMode(nvda);
     for (let i = 0; i < count; i += 1) {
       await nvda.perform(command, { capture: true });
     }
   };
+  action.expectSpeech = true;
+  return action;
 }
 
 /** Move the NVDA browse cursor down `count` lines/items. */
 export function browseNextAction(nvda: Nvda, count = 1): WalkAction {
-  return async () => {
+  const action: WalkAction = async () => {
+    await ensureBrowseMode(nvda);
     for (let i = 0; i < count; i += 1) {
       await nvda.next({ capture: true });
     }
   };
+  action.expectSpeech = true;
+  return action;
 }
 
 /** Combine small actions into the single action one scripted step records. */
 export function sequenceActions(...actions: readonly WalkAction[]): WalkAction {
-  return async () => {
+  const sequence: WalkAction = async () => {
     for (const action of actions) await action();
   };
+  sequence.expectSpeech = actions.some((action) => action.expectSpeech === true);
+  return sequence;
 }
 
 interface FocusSnapshot {
@@ -164,18 +204,6 @@ async function readFocusSnapshot(page: Page): Promise<FocusSnapshot> {
   });
 }
 
-function snapshotFingerprint(snapshot: FocusSnapshot): string {
-  return [
-    String(snapshot.identity),
-    snapshot.tag,
-    snapshot.id ?? "",
-    snapshot.role ?? "",
-    snapshot.implicitRole,
-    snapshot.tabindex ?? "",
-    snapshot.label,
-  ].join("\u001f");
-}
-
 function formatFocusSnapshot(snapshot: FocusSnapshot): string {
   const parts = [
     snapshot.tag,
@@ -194,6 +222,42 @@ function formatFocusSequence(snapshots: readonly string[]): string {
   return snapshots.map((entry, index) => `${index}: ${entry}`).join("\n");
 }
 
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** NVDA capture can finish before Firefox has applied the focus move. Poll the
+ * target briefly instead of treating the first stale read as a stuck Tab. */
+async function waitForTargetFocus(
+  target: Locator,
+  timeoutMs = 300,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  do {
+    if (await isFocused(target)) return true;
+    await delay(50);
+  } while (Date.now() < deadline);
+  return isFocused(target);
+}
+
+/** Re-read a same-element snapshot for a short settle window. The detector
+ * compares element identity, not a mutable text/state fingerprint. */
+async function readSettledFocusSnapshot(
+  page: Page,
+  previousIdentity: number,
+  timeoutMs = 250,
+): Promise<FocusSnapshot> {
+  let snapshot = await readFocusSnapshot(page);
+  if (snapshot.identity !== previousIdentity) return snapshot;
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await delay(50);
+    snapshot = await readFocusSnapshot(page);
+    if (snapshot.identity !== previousIdentity) return snapshot;
+  }
+  return snapshot;
+}
+
 /** Tab with NVDA until `target` owns focus. The browser focus is used only
  * as navigation feedback; every Tab keypress itself goes through NVDA. Focus
  * that leaves the document (OS shell or browser chrome) cannot be walked back
@@ -209,32 +273,48 @@ export function tabToAction(
   const action: WalkAction = async () => {
     await target.waitFor({ state: "visible", timeout: 15_000 });
     const snapshots: string[] = [];
-    const seen = new Set<string>();
-    const recordSnapshot = async (prefix: string): Promise<FocusSnapshot> => {
-      const snapshot = await readFocusSnapshot(page);
+    const seen = new Set<number>();
+    const recordSnapshot = async (
+      prefix: string,
+      existing?: FocusSnapshot,
+    ): Promise<FocusSnapshot> => {
+      const snapshot = existing ?? (await readFocusSnapshot(page));
       snapshots.push(`${prefix}: ${formatFocusSnapshot(snapshot)}`);
       return snapshot;
     };
 
     const initial = await recordSnapshot("before Tab");
-    seen.add(snapshotFingerprint(initial));
+    seen.add(initial.identity);
+    let previousIdentity = initial.identity;
+    let retriedIdentity: number | null = null;
     for (let i = 0; i < maxTabs; i += 1) {
       if (await isFocused(target)) return;
       await nvda.press("Tab", { capture: true });
-      if (await isFocused(target)) return;
-      const snapshot = await recordSnapshot(`after Tab ${i + 1}`);
+      if (await waitForTargetFocus(target)) return;
+      const settled = await readSettledFocusSnapshot(page, previousIdentity);
+      const snapshot = await recordSnapshot(`after Tab ${i + 1}`, settled);
       if (!snapshot.documentHasFocus) {
         throw new Error(
           `NVDA Tab stopped after ${i + 1} presses because focus left the document (OS shell or browser chrome). Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
         );
       }
-      const fingerprint = snapshotFingerprint(snapshot);
-      if (seen.has(fingerprint)) {
-        throw new Error(
-          `NVDA Tab stopped after ${i + 1} presses because sequential focus wrapped or stopped moving. Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
-        );
+      if (seen.has(snapshot.identity)) {
+        const unchangedSincePrevious = snapshot.identity === previousIdentity;
+        if (!unchangedSincePrevious || retriedIdentity === snapshot.identity) {
+          throw new Error(
+            `NVDA Tab stopped after ${i + 1} presses because sequential focus wrapped or stopped moving. Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
+          );
+        }
+        // A programmatic tabindex="-1" focus target can need one extra real
+        // Tab before Firefox starts sequential navigation after it. Treat the
+        // first same-element read as that timing case and retry once; a second
+        // identical read remains a genuine stop.
+        retriedIdentity = snapshot.identity;
+      } else {
+        seen.add(snapshot.identity);
+        retriedIdentity = null;
       }
-      seen.add(fingerprint);
+      previousIdentity = snapshot.identity;
     }
     const finalSnapshot = await readFocusSnapshot(page);
     throw new Error(
@@ -252,14 +332,18 @@ export function browseUntilAction(
   needle: RegExp,
   maxMoves = 20,
 ): WalkAction {
-  return async () => {
+  const action: WalkAction = async () => {
+    await ensureBrowseMode(nvda);
     const startLength = (await nvda.spokenPhraseLog()).length;
     for (let i = 0; i < maxMoves; i += 1) {
       const spoken = await nvda.spokenPhraseLog();
+      needle.lastIndex = 0;
       if (needle.test(spoken.slice(startLength).join("\n"))) return;
       await nvda.next({ capture: true });
     }
   };
+  action.expectSpeech = true;
+  return action;
 }
 
 /** Capture NVDA speech caused by a non-keyboard Playwright action (the file

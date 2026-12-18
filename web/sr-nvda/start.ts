@@ -18,6 +18,7 @@ import {
 import { writeWalkTranscript } from "./transcript";
 import type { StepRecord } from "./transcript";
 
+import { ensureBrowseMode } from "./actions";
 import type { Nvda } from "./actions";
 import type { StartWalkOptions, WalkContext } from "./harness";
 
@@ -75,6 +76,10 @@ export async function resetSequentialFocusToDocumentTop(
  * key is Down/quick navigation. Ctrl+Home is deliberately not the reset for
  * Tab walks: on this app it lands on the skip link, from which Tab moves past it. */
 async function moveBrowseCaretToDocumentTop(nvda: Nvda): Promise<void> {
+  // Ctrl+Home is a browse-caret command only when NVDA really is in browse
+  // mode. Guidepup's exploratory first Tab can leave manual focus mode behind
+  // on pages whose first tab stop is an edit control, so check the mode first.
+  await ensureBrowseMode(nvda);
   await nvda.perform(MOVE_TO_TOP, { capture: true });
 }
 
@@ -266,6 +271,7 @@ export async function startWalk(
   if (options.viewport !== undefined) await page.setViewportSize(options.viewport);
   await page.goto(path);
   await waitForAppReady(page);
+  options.walk.homeUrl = page.url();
   const startState = await navigateWithFocusRecovery(page, nvda, options.walk);
   // Do not reload here: reloading can race creation of NVDA's replacement
   // virtual buffer. The negotiated buffer is already ready at this point, and

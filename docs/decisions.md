@@ -10976,8 +10976,10 @@ were regenerated in the pinned image — no other baseline changed.
   with Guidepup in the owner's Windows 11 VM. This is diagnostic evidence
   that shortens the listening pass; it does not replace the pass, change
   the audit/ACR, or re-implement Task 13. No application code,
-  `docs/accessibility/sr-script.md`, `docs/accessibility/audit-log.md` or
-  `docs/accessibility/ACR-v1.5.md` changes in this follow-up.
+  `docs/accessibility/audit-log.md` or `docs/accessibility/ACR-v1.5.md`
+  changes in this follow-up. The originally untouched
+  `docs/accessibility/sr-script.md` does change in round 3, limited to the
+  owner-approved corrections below.
 - **Why it is not in CI:** the harness requires Windows, a logged-in
   interactive desktop session, a headed browser and a real speaking NVDA
   instance. CI has no such desktop session, so CI continues to run only
@@ -10989,6 +10991,19 @@ were regenerated in the pinned image — no other baseline changed.
   for the harness, `@guidepup/guidepup` and `@guidepup/playwright`, are
   MIT-licensed. They are devDependencies only; the harness is not part of
   the application bundle.
+- **Script corrections (conductor's call, from NVDA VM run 4):** the
+  Walk 1 return sequence is `Ctrl+Home` then `Enter` because `Ctrl+Home`
+  already lands on the skip link; Walks 3–5 read the three header links
+  and h1 with `Down ×4`, while Walk 6 uses `Down ×2`; the first `H` on
+  Library/Labs lands on the section h2 and the second on the card h3;
+  card reading continues down to the summary sentence; opening Guides or
+  More announces the first menu item with its position; Walk 12 first
+  reaches the focusable scrollable-results region and then reads the first
+  table row with browse-mode Down; phone-sheet Tab wrap announces
+  "Close menu" without repeating the dialog name; and Walk 7's
+  "Show as text" activation moves to the "Tree as text" region. Walk 5
+  step 2 was checked after the corrected start position: the page header
+  order is Back, Library, Labs, so its existing two-Tab count is correct.
 - **Files outside the literal Task 13 Files block:** `web/package.json`
   and `web/package-lock.json` (the conductor-prepared direct dev
   dependencies, committed unchanged), `web/playwright.nvda.config.ts`,
@@ -10996,8 +11011,11 @@ were regenerated in the pinned image — no other baseline changed.
   `web/sr-nvda/transcript.ts`, `web/sr-nvda/global-setup.ts`,
   `web/sr-nvda/caret.ts`, `web/sr-nvda/focus.ts` and `web/sr-nvda/start.ts`
   (round-2 harness-only helpers, split out so each module stays single-purpose),
+  `web/sr-nvda/navigation.ts` (the round-3 external-navigation recovery guard),
   `web/sr-nvda/walks.nvda.ts`, `docs/accessibility/nvda-harness.md`,
-  `web/tsconfig.e2e.json`,
+  `docs/accessibility/sr-script.md` and `web/e2e/sr-walks.spec.ts`
+  (only the round-3 owner-approved script corrections and their matching
+  accessibility-tree pins), `web/tsconfig.e2e.json`,
   `web/tsconfig.node.json`, `web/eslint.config.js` and `web/.gitignore`
   (typecheck/lint coverage for the harness plus ignoring its generated
   output). `docs/decisions.md` itself is the required deviation record.
