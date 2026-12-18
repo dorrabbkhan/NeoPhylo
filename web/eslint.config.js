@@ -35,7 +35,13 @@ export default tseslint.config(
   {
     // Playwright config/specs and the build-time scripts run in Node,
     // not the browser.
-    files: ["e2e/**/*.ts", "playwright.config.ts", "scripts/**/*.ts"],
+    files: [
+      "e2e/**/*.ts",
+      "sr-nvda/**/*.ts",
+      "playwright.config.ts",
+      "playwright.nvda.config.ts",
+      "scripts/**/*.ts",
+    ],
     languageOptions: {
       globals: globals.node,
     },

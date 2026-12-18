@@ -35,12 +35,12 @@ No comment is needed for passing steps.
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Enter` | focus enters the lesson column; its first lesson content is announced, not the Controls sidebar |
 | 3 | `Down` | the prediction prompt is read before the matrix |
-| 4 | `Shift+H` only when checking the title; then `Ctrl+Home`, `Tab`, `Enter` | heading level 1 “How Neighbor-Joining works” is reachable in the header; it is not inside the lesson column, and the return sequence re-enters it before continuing |
+| 4 | `Shift+H` only when checking the title; then `Ctrl+Home`, `Enter` | heading level 1 “How Neighbor-Joining works” is reachable in the header; it is not inside the lesson column, `Ctrl+Home` puts the browse caret on “Skip to content”, and `Enter` re-enters the lesson column before continuing |
 | 5 | `Tab into the matrix` | grid “Distance matrix”; gridcell “A, A: 0.000” is focused |
 | 6 | `ArrowDown` twice, then `ArrowRight` three times | gridcell “C, D: 0.205” is focused; each move names its two taxa and value |
 | 7 | `Enter` | the answer verdict is read and “Next step” becomes enabled |
-| 8 | `Tab` from the matrix | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed; outside the matrix grid, `←`/`→` step the trace |
-| 9 | `Tab` four times | button “Math” not pressed, then group “Trace stepper” buttons “Previous step”, “Play” and “Next step” in that order; press `Enter` on “Next step” and the new instruction and step count are readable |
+| 8 | `Tab` from the matrix, then `ArrowRight` | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed; outside the matrix grid, `←`/`→` step the trace when those keys reach the app; after the correct answer the trace is still at “step 0 of 4” |
+| 9 | `Tab` to “Next step”, then `Enter` | button “Math” not pressed, then group “Trace stepper” buttons “Play” and “Next step” in that order (“Previous step” is disabled at step 0 and is skipped); `Enter` advances to “step 1 of 4”; the next prediction prompt does not appear until the following trace step |
 | 10 | `Down to each tree panel` | image “True tree” or “Inferred tree”; full SVG topology is not yet exposed (known gap) |
 
 ## Walk 2 — Sandbox
@@ -66,10 +66,10 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down ×3` | the three header links are read first, then heading level 1 “Library” |
+| 1 | `Down ×4` | the three header links are read first, then heading level 1 “Library” |
 | 2 | `Tab through filters` | every type checkbox, the Level combo box and the ≤30-min checkbox has a name and checked/selected state |
-| 3 | `H` | heading level 3 named by the lesson/lab/set title; the title is text, not a link |
-| 4 | `Down` | tags (kind and level when present), minutes, chain when present and objectives are readable |
+| 3 | `H` twice | the first `H` lands on heading level 2 “Lessons”; the second lands on heading level 3 named by the lesson/lab/set title, which is text, not a link |
+| 4 | `Down until the summary sentence` | the first kind line alone is not the whole card; continuing down reads tags (kind and level when present), minutes, chain when present and the objective summary |
 | 5 | `Tab through the first card's actions` | links in this relative order: “Open lesson” (or “Open lab”/“Open set”), “In-app worksheet” when present, “Paper worksheet” when present, “Answer key” when present, “Make an assignment” |
 | 6 | `Tab` | button “Copy assignment text”, expanded false |
 | 7 | `Tab to a lab settings disclosure` | disclosure summary “Settings (…)” with expanded or collapsed state |
@@ -80,9 +80,9 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down ×3` | the three header links are read first, then heading level 1 “Labs” |
-| 2 | `H` | heading level 3 named by the lab title; the title is text, not a link |
-| 3 | `Down` | tags (kind and level when present), minutes, the chain as code text and objectives are readable |
+| 1 | `Down ×4` | the three header links are read first, then heading level 1 “Labs” |
+| 2 | `H` twice | the first `H` lands on heading level 2 “PHYLIP labs”; the second lands on heading level 3 named by the lab title, which is text, not a link |
+| 3 | `Down until the summary sentence` | the first kind line alone is not the whole card; continuing down reads tags (kind and level when present), minutes, the chain as code text and the objective summary |
 | 4 | `Tab to “Open lab”`, then `Enter` | link “Open lab”; the lab page heading announces the lab title |
 | 5 | `Tab` three times | link “Back to NeoPhylo”, link “Labs” and link “Load this lab” in that order |
 | 6 | `Tab` | link “Exercise file” on a shipped lab, then button “Print handout” after it |
@@ -95,11 +95,11 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down ×3` | the three header links are read first, then heading level 1 “Instructor guide” |
-| 2 | `Tab` twice | link “Back to NeoPhylo”, then link “Library” |
-| 3 | `Tab` | link “Labs” |
-| 4 | `Tab` | button “Print guide” |
-| 5 | `Tab` | link “Accessibility Conformance Report for NeoPhylo v1.5” |
+| 1 | `Down ×4` | the three header links are read first, then heading level 1 “Instructor guide” |
+| 2 | `Shift+Tab` three times | moving back from the h1 reaches link “Labs”, then link “Library”, then link “Back to NeoPhylo” |
+| 3 | `Tab` | link “Library” |
+| 4 | `Tab` | link “Labs” |
+| 5 | `Tab` twice | button “Print guide”, then link “Accessibility Conformance Report for NeoPhylo v1.5” |
 | 6 | `Down through introduction` | organisation paragraphs are readable |
 | 7 | `Tab into a class plan` | ordered list items are links with title and minutes |
 | 8 | `Down to Total` | text such as “Total: 180 min” is read |
@@ -110,9 +110,9 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down` | heading level 1 “Assignment builder” |
-| 2 | `Tab` twice | link “Back to NeoPhylo”, then radio group “What are you making?” with radio “Assignment” checked |
-| 3 | `Tab` | combo box “Assignment content” with “How Neighbor-Joining works” selected |
+| 1 | `Down` twice, then `1` | link “Back to NeoPhylo” and grouping “What are you making?” are read first; the h1 “Assignment builder” sits after that grouping and is reached by level-1 heading navigation |
+| 2 | `Shift+Tab` twice | moving back from the h1 reaches radio “Assignment” checked in group “What are you making?”, then link “Back to NeoPhylo” |
+| 3 | `Tab` twice | radio “Assignment” is passed again, then combo box “Assignment content” with “How Neighbor-Joining works” selected |
 | 4 | `Tab` | edit “Assignment title” with the current value |
 | 5 | `Tab` | text area “Instructions (optional)” |
 | 6 | `Tab` | combo box “Student id prompt” with its selected value |
@@ -136,7 +136,7 @@ If the app opens in Sandbox already, skip the mode change.
 | 4 | `ArrowDown/ArrowRight` | parent/child/sibling movement announces the focused node or tip |
 | 5 | `Tab` | button “Rotate here” when rotation is available |
 | 6 | `Tab` | button “Show as text”, expanded false |
-| 7 | `Enter` | expanded true; focus moves into the text-description region |
+| 7 | `Enter` | focus moves to the “Tree as text” region and reads the text alternative |
 | 8 | `Down` | nested list reads node contents and each tip once |
 | 9 | `Tab to the answer choices` | each checkbox has a readable name and checked state; `Space` changes it |
 | 10 | `Tab` | button “Check” or “Next” with correct state |
@@ -149,7 +149,7 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Homework: NJ by hand” |
-| 2 | `Down` | instructions and graded-assignment explanation are read |
+| 2 | `Down` until “This assignment is graded” | instructions and the graded-assignment explanation are read through “This assignment is graded” |
 | 3 | `Tab` | edit “Email address”, empty |
 | 4 | `Type sr.student8@example.edu` | typed email is echoed |
 | 5 | `Tab` | button “Start” |
@@ -171,7 +171,7 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Homework: NJ by hand” |
-| 2 | `Down` | instructions and graded-assignment explanation are read |
+| 2 | `Down` until “This assignment is graded” | instructions and the graded-assignment explanation are read through “This assignment is graded” |
 | 3 | `Tab` | edit “Email address”, empty |
 | 4 | `Type sr.student9@example.edu` | typed email is echoed |
 | 5 | `Tab` | button “Start” |
@@ -238,8 +238,8 @@ Files: `web/src/grade/__fixtures__/captured/bio101-nj-hw1.neophylo-assignment.js
 | 9 | `Tab` | combo box “Scoring rule”, selected rule announced |
 | 10 | `Tab` | button “Grade responses” |
 | 11 | `Enter` | status “Grading complete: 3 students” |
-| 12 | `Tab to results` | table “Grading results”; headers are announced |
-| 13 | `Arrow through first row` | row header email and cells announce score, flags and task results |
+| 12 | `Tab to results` | focus lands on the focusable region “Scrollable grading results”; table “Grading results” follows |
+| 13 | `Down through the first row` | row header email and cells announce score, flags and task results |
 | 14 | `Tab` | button “Download results CSV” |
 
 ## Walk 13 — Header at 1920×1080, full icon tray
@@ -251,7 +251,7 @@ Set the window/device emulation to **1920×1080** before opening the URL.
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab through tray` | each item has a readable name; “Lessons” announces current page |
-| 3 | `Enter on “Guides”` | menu “Guides”; focus moves inside |
+| 3 | `Enter on “Guides”` | the first menu item is announced with its position: “Coming from PHYLIP?, 1 of 2” |
 | 4 | `Escape` | menu closes; focus returns to “Guides” |
 | 5 | `Tab` | button “Dark mode” with pressed state |
 | 6 | `Tab to Mode` | radio group “Mode”; Lesson/Sandbox state accurate |
@@ -265,7 +265,7 @@ Set the window/device emulation to **1024×768** before opening the URL.
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab through tray` | each item has a readable name; “Lessons” announces current page |
-| 3 | `Enter on “More”` | menu “More”; focus moves inside; the medium menu includes “Accessibility report” after “Reading trees” |
+| 3 | `Enter on “More”` | the first menu item is announced with its position: “Coming from PHYLIP?, 1 of 5”; the medium menu includes “Accessibility report” after “Reading trees” |
 | 4 | `Escape` | menu closes; focus returns to “More” |
 | 5 | `Tab` | button “Dark mode” with pressed state |
 | 6 | `Tab to Mode` | radio group “Mode”; Lesson/Sandbox state accurate |
@@ -279,7 +279,7 @@ Set the window/device emulation to **768×1024** before opening the URL.
 |---:|---|---|
 | 1 | `Tab` | link “Skip to content” |
 | 2 | `Tab through tray` | each item has a readable name; “Lessons” announces current page |
-| 3 | `Enter on “More”` | menu “More”; focus moves inside |
+| 3 | `Enter on “More”` | the first menu item is announced with its position: “Coming from PHYLIP?, 1 of 10” |
 | 4 | `ArrowDown` nine times | the open menu starts on “Coming from PHYLIP?”; each arrow reaches “Coming from MEGA?”, “Labs”, “Library”, “Reading trees”, “Take the tour”, “Licenses”, “Source code”, “Accessibility report” and “Help” in that order with readable names |
 | 5 | `Escape` | menu closes; focus returns to “More” |
 | 6 | `Tab` | button “Dark mode” with pressed state |
@@ -299,9 +299,9 @@ Set the window/device emulation to **360×740** before opening the URL.
 | 5 | `Tab to Mode row` | radio group “Mode”; “Lesson” checked |
 | 6 | `Tab to Dark mode row` | radio group “Dark mode”; Off/On accurate |
 | 7 | `Tab to Presenter row` | radio group “Presenter mode”; Off/On accurate |
-| 8 | `Tab 12 more times` | focus stays inside dialog, never in page behind |
-| 9 | `Enter on Lessons`, then `Tab` | dialog retitles “Lessons”; focus reaches “Back”, then lesson picks announce names/current state |
-| 10 | `Enter on Back` | dialog returns to “Menu”; focus moves to the “Lessons” tile |
+| 8 | `Tab 12 more times` | focus stays inside dialog, never in page behind; when Tab wraps, “Close menu” is announced without repeating the dialog name |
+| 9 | `Shift+Tab` to “Lessons”, `Enter`, then `Tab` | the search starts in the tile list rather than tabbing around the whole sheet; the dialog retitles “Lessons”, focus reaches “Back”, then lesson picks announce names/current state |
+| 10 | `Enter on Back` | focus returns to the “Lessons” tile as “Lessons, button, current page”; NVDA does not re-announce “Menu dialog” |
 | 11 | `Escape` | dialog closes; focus returns to “Menu” |
 
 ## End

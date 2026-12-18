@@ -101,7 +101,8 @@ test.describe("Walk 1 — Lesson", () => {
       )
       .toBe(true);
     await resetFocusToDocumentTop(page);
-    await page.keyboard.press("Control+Home");
+    // Browser focus has no browse caret: this first Tab is the tree-test
+    // equivalent of NVDA's Ctrl+Home landing directly on the skip link.
     await page.keyboard.press("Tab");
     await expectFocused(skip, "Skip to content");
     await page.keyboard.press("Enter");
@@ -138,6 +139,8 @@ test.describe("Walk 1 — Lesson", () => {
     await expect(next).toBeEnabled();
 
     // Walk 1 step 8
+    const stepStatus = page.locator(".stepper-status");
+    await expect(stepStatus).toHaveText(/step 0 of 4/);
     await page.keyboard.press("Tab");
     const concept = page.getByRole("button", { name: "Concept" });
     await expectFocused(concept, "Concept");
@@ -149,7 +152,12 @@ test.describe("Walk 1 — Lesson", () => {
       explainMode.getByRole("button", { name: "Math" }),
     ).toHaveAttribute("aria-pressed", "false");
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator(".stepper-status")).toHaveText(/step 1 of 4/);
+    await expect(stepStatus).toHaveText(/step 1 of 4/);
+    // A browser key press reaches the app's global stepper handler; NVDA's
+    // browse-mode ArrowRight instead reads one character. Return to the
+    // NVDA-observed pre-arrow state so the rest of this pin mirrors the script.
+    await page.keyboard.press("ArrowLeft");
+    await expect(stepStatus).toHaveText(/step 0 of 4/);
 
     // Walk 1 step 9
     await page.keyboard.press("Tab");
@@ -158,8 +166,7 @@ test.describe("Walk 1 — Lesson", () => {
     await expect(math).toHaveAttribute("aria-pressed", "false");
     const stepper = page.getByRole("group", { name: "Trace stepper" });
     const previous = stepper.getByRole("button", { name: "Previous step" });
-    await page.keyboard.press("Tab");
-    await expectFocused(previous, "Previous step");
+    await expect(previous).toBeDisabled();
     const play = stepper.getByRole("button", { name: "Play" });
     await page.keyboard.press("Tab");
     await expectFocused(play, "Play");
@@ -167,8 +174,7 @@ test.describe("Walk 1 — Lesson", () => {
     await expectFocused(next, "Next step");
     await expect(next).toBeEnabled();
     await page.keyboard.press("Enter");
-    await expect(page.locator(".stepper-status")).toHaveText(/step 2 of 4/);
-    await expect(promptCard).toContainText(/Four clusters remain/);
+    await expect(stepStatus).toHaveText(/step 1 of 4/);
 
     // Walk 1 step 10
     await expect(
@@ -346,6 +352,14 @@ test.describe("Walk 3 — Library", () => {
     });
     await expect(cardTitle).toBeVisible();
     await expect(cardTitle.locator("a")).toHaveCount(0);
+    await expectAriaOrder(
+      main,
+      [
+        '- heading "Lessons" [level=2]',
+        '- heading "Neighbor-Joining, by hand" [level=3]',
+      ],
+      "Walk 3 step 3 section heading before card heading",
+    );
 
     // Walk 3 step 4
     await expectAriaOrder(
@@ -421,6 +435,14 @@ test.describe("Walk 4 — Labs", () => {
     });
     await expect(title).toBeVisible();
     await expect(title.locator("a")).toHaveCount(0);
+    await expectAriaOrder(
+      main,
+      [
+        '- heading "PHYLIP labs" [level=2]',
+        '- heading "dnadist → neighbor (F84)" [level=3]',
+      ],
+      "Walk 4 step 2 section heading before card heading",
+    );
 
     // Walk 4 step 3
     await expectAriaOrder(
@@ -517,33 +539,38 @@ test.describe("Walk 5 — Instructor guide", () => {
       "Walk 5 step 1 header order",
     );
 
-    // Walk 5 step 2
+    // Walk 5 step 2. Browser focus has no browse caret; focusing the first
+    // control after the h1 puts sequential focus where NVDA's h1 browse-caret
+    // position implies before the backward traversal.
     const library = page
       .locator(".guide-nav-links")
       .getByRole("link", { name: "Library" });
-    await page.keyboard.press("Tab");
+    const labs = page
+      .locator(".guide-nav-links")
+      .getByRole("link", { name: "Labs" });
+    const print = page.getByRole("button", { name: "Print guide" });
+    await print.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(labs, "Labs");
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(library, "Library");
+    await page.keyboard.press("Shift+Tab");
     await expectFocused(
       page.getByRole("link", { name: "Back to NeoPhylo" }),
       "Back to NeoPhylo",
     );
-    await page.keyboard.press("Tab");
-    await expectFocused(library, "Library");
 
     // Walk 5 step 3
     await page.keyboard.press("Tab");
-    await expectFocused(
-      page.locator(".guide-nav-links").getByRole("link", { name: "Labs" }),
-      "Labs",
-    );
+    await expectFocused(library, "Library");
 
     // Walk 5 step 4
     await page.keyboard.press("Tab");
-    await expectFocused(
-      page.getByRole("button", { name: "Print guide" }),
-      "Print guide",
-    );
+    await expectFocused(labs, "Labs");
 
     // Walk 5 step 5
+    await page.keyboard.press("Tab");
+    await expectFocused(print, "Print guide");
     await page.keyboard.press("Tab");
     await expectFocused(
       page.getByRole("link", {
@@ -609,11 +636,17 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
     // Walk 6 step 1
     await expectAriaOrder(
       page.locator("main"),
-      [/heading "Assignment builder" \[level=1\]/],
-      "Walk 6 step 1 builder heading",
+      [
+        '- link "Back to NeoPhylo"',
+        '- group "What are you making?"',
+        '- heading "Assignment builder" [level=1]',
+      ],
+      "Walk 6 step 1 builder heading order",
     );
 
-    // Walk 6 step 2
+    // Walk 6 step 2. Browser focus has no browse caret; the first focusable
+    // control after the h1 is the Assignment content combo box, so focusing
+    // it puts sequential focus where NVDA's h1 browse-caret position implies.
     const making = page.getByRole("group", {
       name: "What are you making?",
     });
@@ -622,24 +655,27 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
       name: "Assignment",
       exact: true,
     });
-    await page.keyboard.press("Tab");
-    await expectFocused(
-      page.getByRole("link", { name: "Back to NeoPhylo" }),
-      "Back to NeoPhylo",
-    );
-    await page.keyboard.press("Tab");
+    const content = page.getByRole("combobox", {
+      name: "Assignment content",
+    });
+    await content.focus();
+    await page.keyboard.press("Shift+Tab");
     await expectFocused(assignment, "Assignment");
     await expectNativeRadioState(making, [
       ["Distance exercise", false],
       ["Tree reading set", false],
       ["Assignment", true],
     ]);
+    await page.keyboard.press("Shift+Tab");
+    await expectFocused(
+      page.getByRole("link", { name: "Back to NeoPhylo" }),
+      "Back to NeoPhylo",
+    );
 
     // Walk 6 step 3
     await page.keyboard.press("Tab");
-    const content = page.getByRole("combobox", {
-      name: "Assignment content",
-    });
+    await expectFocused(assignment, "Assignment");
+    await page.keyboard.press("Tab");
     await expectFocused(content, "Assignment content");
     await expect(content).toHaveValue("builtin:nj-basics");
 
@@ -1780,7 +1816,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
     }
 
     // Walk 16 step 9
-    await tabTo(page, tile("Lessons"), 20);
+    await tabTo(page, tile("Lessons"), 20, "Shift+Tab");
     await page.keyboard.press("Enter");
     const lessonsSheet = page.getByRole("dialog", { name: "Lessons" });
     await expect(lessonsSheet).toBeVisible();
@@ -1809,6 +1845,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
     const menuSheet = page.getByRole("dialog", { name: "Menu" });
     await expect(menuSheet).toBeVisible();
     await expectFocused(tile("Lessons"), "Lessons");
+    await expect(tile("Lessons")).toHaveAttribute("aria-current", "page");
 
     // Walk 16 step 11
     await page.keyboard.press("Escape");

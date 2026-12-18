@@ -10967,3 +10967,74 @@ were regenerated in the pinned image — no other baseline changed.
   `web/src/views/assignment/assignment.css` (the audit-named assignment
   repairs, their independent pins and the non-interactive heading ring
   suppression). `docs/decisions.md` itself is the required deviation record.
+
+## v1.5 Task 13 follow-up — NVDA walk harness (Guidepup)
+
+- **Owner decision (2026-12-16, conductor note 2026-12-17):** in addition
+  to the owner's manual screen-reader pass and the CI accessibility-tree
+  walk pins, drive the real NVDA screen reader through the sixteen walks
+  with Guidepup in the owner's Windows 11 VM. This is diagnostic evidence
+  that shortens the listening pass; it does not replace the pass, change
+  the audit/ACR, or re-implement Task 13. No application code,
+  `docs/accessibility/audit-log.md` or `docs/accessibility/ACR-v1.5.md`
+  changes in this follow-up. The originally untouched
+  `docs/accessibility/sr-script.md` does change in round 3, limited to the
+  owner-approved corrections below.
+- **Why it is not in CI:** the harness requires Windows, a logged-in
+  interactive desktop session, a headed browser and a real speaking NVDA
+  instance. CI has no such desktop session, so CI continues to run only
+  the browser-accessibility-tree pins in `web/e2e/sr-walks.spec.ts`. The
+  separate `web/playwright.nvda.config.ts` uses `testDir: "sr-nvda"`, and
+  the main Playwright config, vitest config and CI jobs do not pick up
+  `web/sr-nvda/`.
+- **Direct dependency licences:** the two direct dev dependencies added
+  for the harness, `@guidepup/guidepup` and `@guidepup/playwright`, are
+  MIT-licensed. They are devDependencies only; the harness is not part of
+  the application bundle.
+- **Script corrections (conductor's call, from NVDA VM run 4):** the
+  Walk 1 return sequence is `Ctrl+Home` then `Enter` because `Ctrl+Home`
+  already lands on the skip link; Walks 3–5 read the three header links
+  and h1 with `Down ×4`, while Walk 6 uses `Down ×2`; the first `H` on
+  Library/Labs lands on the section h2 and the second on the card h3;
+  card reading continues down to the summary sentence; opening Guides or
+  More announces the first menu item with its position; Walk 12 first
+  reaches the focusable scrollable-results region and then reads the first
+  table row with browse-mode Down; phone-sheet Tab wrap announces
+  "Close menu" without repeating the dialog name; and Walk 7's
+  "Show as text" activation moves to the "Tree as text" region. Walk 5
+  step 2 was checked after the corrected start position: the page header
+  order is Back, Library, Labs, so its existing two-Tab count is correct.
+  Run 5 later showed that this last Walk 5 check was wrong; the next entry
+  supersedes it.
+- **Script corrections (conductor's call, from NVDA VM run 5):** Walk 1
+  step 8 now names the ArrowRight the harness was already sending. Walk 1
+  starts the stepper at “step 0 of 4” after the first correct answer, so the
+  disabled Previous button is outside the Tab order and one activation of
+  Next reaches “step 1 of 4” (the next prediction prompt is a later trace
+  step). Walk 5 reads backward from the Instructor guide h1 to Labs,
+  Library and Back, then forward again through Print guide and the ACR
+  link. Walk 6's h1 is after the “What are you making?” grouping, so the
+  script reaches it with level-1 heading navigation and then uses the real
+  backward/forward focus order from that position. Walks 8 and 9 browse
+  until “This assignment is graded”. Walk 16 starts the Lessons search in
+  the tile list with Shift+Tab, and Back restores the “Lessons, button,
+  current page” tile without re-announcing “Menu dialog”. These are script
+  corrections only; the application behaviour they describe is unchanged.
+- **Files outside the literal Task 13 Files block:** `web/package.json`
+  and `web/package-lock.json` (the conductor-prepared direct dev
+  dependencies, committed unchanged), `web/playwright.nvda.config.ts`,
+  `web/sr-nvda/harness.ts`, `web/sr-nvda/actions.ts`,
+  `web/sr-nvda/transcript.ts`, `web/sr-nvda/global-setup.ts`,
+  `web/sr-nvda/caret.ts`, `web/sr-nvda/focus.ts` and `web/sr-nvda/start.ts`
+  (round-2 harness-only helpers, split out so each module stays single-purpose),
+  `web/sr-nvda/navigation.ts` (the round-3 external-navigation recovery guard),
+  `web/sr-nvda/walks.nvda.ts`, `docs/accessibility/nvda-harness.md`,
+  `docs/accessibility/sr-script.md`, `web/e2e/sr-walks.spec.ts` and
+  `web/e2e/sr-walks.helpers.ts` (only the owner-approved script corrections
+  and their matching accessibility-tree pins),
+  `web/sr-nvda/speechNormalize.ts` and
+  `web/scripts/nvda-speech-normalize.test.ts` (the round-4
+  pronunciation-aware matcher and its unit tests), `web/tsconfig.e2e.json`,
+  `web/tsconfig.node.json`, `web/eslint.config.js` and `web/.gitignore`
+  (typecheck/lint coverage for the harness plus ignoring its generated
+  output). `docs/decisions.md` itself is the required deviation record.

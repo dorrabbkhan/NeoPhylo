@@ -23,9 +23,10 @@ export async function tabTo(
   page: Page,
   target: Locator,
   maxTabs = 50,
+  key: "Tab" | "Shift+Tab" = "Tab",
 ): Promise<void> {
   for (let i = 0; i < maxTabs; i += 1) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(key);
     if (await isFocused(target)) {
       await expect(target).toBeFocused();
       return;
@@ -38,7 +39,7 @@ export async function tabTo(
       : `${el.tagName} ${el.getAttribute("role") ?? ""} ${(el.textContent ?? "").trim()}`;
   });
   throw new Error(
-    `Tab did not reach the expected element within ${maxTabs} presses; focus is on ${active}`,
+    `${key} did not reach the expected element within ${maxTabs} presses; focus is on ${active}`,
   );
 }
 
