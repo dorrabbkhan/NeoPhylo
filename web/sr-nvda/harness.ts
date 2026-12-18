@@ -21,6 +21,7 @@ import {
   waitForStableSpeech,
 } from "./caret";
 import { recoverIfLeftApp } from "./navigation";
+import { matchesNvdaExpectation } from "./speechNormalize";
 import { writeWalkTranscript } from "./transcript";
 import type { StepRecord } from "./transcript";
 
@@ -74,9 +75,25 @@ export interface StepOptions {
    * speech. Use for navigations that do not manage focus; focusing their
    * heading instead would wrongly move sequential focus past the header links. */
   syncTop?: boolean;
+  /** Re-anchor here immediately before clearing the log and running the
+   * scripted action. Use when the previous step legitimately ends in a control
+   * after the text the next browse-mode step must read. */
+  reAnchorBefore?: Locator;
+  /** After a focus sync, use NVDA's browse-mode find to place the caret on
+   * this exact text. This is for large focused containers NVDA reads as one
+   * object; the placement and review-line evidence are transcript notes. */
+  syncCaretText?: string;
+  /** Log NVDA's current review line before and after the focus/caret sync. */
+  instrumentCaretSync?: boolean;
   /** Optional diagnostic probe whose result is written as a transcript note.
    * It runs after the scripted action and must not change browser or NVDA state. */
   additionalNotes?: () => Promise<string | readonly string[] | undefined>;
+  /** Optional diagnostic probe run after the speech capture has been copied.
+   * Unlike `additionalNotes`, it may briefly change focus/browser state when a
+   * task explicitly asks for that comparison, provided it restores the state. */
+  postCaptureNotes?: (
+    spoken: readonly string[],
+  ) => Promise<string | readonly string[] | undefined>;
 }
 
 export interface StartWalkOptions {
@@ -91,29 +108,11 @@ function expectedLabel(expected: Expectation): string {
   return typeof expected === "string" ? expected : expected.toString();
 }
 
-function collapseWhitespace(text: string): string {
-  return text.replaceAll(/\s+/g, " ").trim();
-}
-
 function matchesExpectation(
   expectation: Expectation,
   spoken: readonly string[],
 ): boolean {
-  // Guidepup records one entry per key action. The compact form makes typed
-  // character echoes comparable as a word without changing the transcript.
-  const text = collapseWhitespace(spoken.join("\n"));
-  const compact = collapseWhitespace(spoken.join(""));
-  if (expectation instanceof RegExp) {
-    expectation.lastIndex = 0;
-    const inText = expectation.test(text);
-    expectation.lastIndex = 0;
-    return inText || expectation.test(compact);
-  }
-  const needle = collapseWhitespace(expectation).toLocaleLowerCase();
-  return (
-    text.toLocaleLowerCase().includes(needle) ||
-    compact.toLocaleLowerCase().includes(needle)
-  );
+  return matchesNvdaExpectation(expectation, spoken);
 }
 
 /** Start a walk transcript. Finish it in `finally` with `finishWalk` so a
@@ -190,6 +189,19 @@ export async function step(
     throw new Error(`${walk.title} step ${stepNo} (${keysLabel}): ${failure}`);
   }
 
+  const diagnosticNotes: string[] = [];
+  if (options.reAnchorBefore !== undefined) {
+    const beforeDescription = await describeAnchor(options.reAnchorBefore);
+    try {
+      await reAnchorToTarget(walk.nvda, options.reAnchorBefore);
+      diagnosticNotes.push(`re-anchored before step: ${beforeDescription}`);
+    } catch (cause) {
+      diagnosticNotes.push(
+        `pre-step re-anchor failed: ${errorMessage(cause)}; target: ${beforeDescription}`,
+      );
+    }
+  }
+
   await walk.nvda.clearSpokenPhraseLog();
   let error: string | undefined;
   try {
@@ -197,9 +209,12 @@ export async function step(
   } catch (cause) {
     error = errorMessage(cause);
   }
+  if (action.diagnosticNotes !== undefined) {
+    diagnosticNotes.push(...action.diagnosticNotes);
+    action.diagnosticNotes = [];
+  }
 
   let leftApp = await recoverIfLeftApp(guardPage, walk.homeUrl);
-  const diagnosticNotes: string[] = [];
   if (options.additionalNotes !== undefined) {
     try {
       const collected = await options.additionalNotes();
@@ -233,6 +248,17 @@ export async function step(
   const spoken = wait.spoken.filter(
     (phrase) => phrase.trim().length > 0 && !isHarnessModeSpeech(phrase),
   );
+  if (options.postCaptureNotes !== undefined) {
+    try {
+      const collected = await options.postCaptureNotes(spoken);
+      if (typeof collected === "string") diagnosticNotes.push(collected);
+      else if (collected !== undefined) diagnosticNotes.push(...collected);
+    } catch (cause) {
+      diagnosticNotes.push(
+        `post-capture diagnostic probe failed: ${errorMessage(cause)}`,
+      );
+    }
+  }
   let ok = error === undefined;
   if (error !== undefined) {
     expect.soft(
@@ -311,13 +337,32 @@ export async function step(
   } else if (options.syncFocus === true && anchor !== undefined) {
     const anchorDescription = await describeAnchor(anchor);
     try {
-      await syncBrowseCursorToFocus(walk.nvda, anchor, {
+      const caretReport = await syncBrowseCursorToFocus(walk.nvda, anchor, {
         viaOutside: options.syncFocusFromOutside === true,
+        ...(options.syncCaretText === undefined
+          ? {}
+          : { caretText: options.syncCaretText }),
+        instrument: options.instrumentCaretSync === true,
       });
       addNote(
         stepRecord,
         `caret sync ran after capture${options.syncFocusFromOutside === true ? " (outside target first)" : ""}: ${anchorDescription}`,
       );
+      if (caretReport.beforeReviewLine !== undefined) {
+        addNote(
+          stepRecord,
+          `review line before caret sync: ${caretReport.beforeReviewLine}`,
+        );
+      }
+      if (caretReport.placementNote !== undefined) {
+        addNote(stepRecord, caretReport.placementNote);
+      }
+      if (caretReport.afterReviewLine !== undefined) {
+        addNote(
+          stepRecord,
+          `review line after caret sync: ${caretReport.afterReviewLine}`,
+        );
+      }
     } catch (cause) {
       const message = errorMessage(cause);
       stepRecord.error = [stepRecord.error, `caret sync failed: ${message}`]

@@ -11004,6 +11004,22 @@ were regenerated in the pinned image — no other baseline changed.
   "Show as text" activation moves to the "Tree as text" region. Walk 5
   step 2 was checked after the corrected start position: the page header
   order is Back, Library, Labs, so its existing two-Tab count is correct.
+  Run 5 later showed that this last Walk 5 check was wrong; the next entry
+  supersedes it.
+- **Script corrections (conductor's call, from NVDA VM run 5):** Walk 1
+  step 8 now names the ArrowRight the harness was already sending. Walk 1
+  starts the stepper at “step 0 of 4” after the first correct answer, so the
+  disabled Previous button is outside the Tab order and one activation of
+  Next reaches “step 1 of 4” (the next prediction prompt is a later trace
+  step). Walk 5 reads backward from the Instructor guide h1 to Labs,
+  Library and Back, then forward again through Print guide and the ACR
+  link. Walk 6's h1 is after the “What are you making?” grouping, so the
+  script reaches it with level-1 heading navigation and then uses the real
+  backward/forward focus order from that position. Walks 8 and 9 browse
+  until “This assignment is graded”. Walk 16 starts the Lessons search in
+  the tile list with Shift+Tab, and Back restores the “Lessons, button,
+  current page” tile without re-announcing “Menu dialog”. These are script
+  corrections only; the application behaviour they describe is unchanged.
 - **Files outside the literal Task 13 Files block:** `web/package.json`
   and `web/package-lock.json` (the conductor-prepared direct dev
   dependencies, committed unchanged), `web/playwright.nvda.config.ts`,
@@ -11013,9 +11029,12 @@ were regenerated in the pinned image — no other baseline changed.
   (round-2 harness-only helpers, split out so each module stays single-purpose),
   `web/sr-nvda/navigation.ts` (the round-3 external-navigation recovery guard),
   `web/sr-nvda/walks.nvda.ts`, `docs/accessibility/nvda-harness.md`,
-  `docs/accessibility/sr-script.md` and `web/e2e/sr-walks.spec.ts`
-  (only the round-3 owner-approved script corrections and their matching
-  accessibility-tree pins), `web/tsconfig.e2e.json`,
+  `docs/accessibility/sr-script.md`, `web/e2e/sr-walks.spec.ts` and
+  `web/e2e/sr-walks.helpers.ts` (only the owner-approved script corrections
+  and their matching accessibility-tree pins),
+  `web/sr-nvda/speechNormalize.ts` and
+  `web/scripts/nvda-speech-normalize.test.ts` (the round-4
+  pronunciation-aware matcher and its unit tests), `web/tsconfig.e2e.json`,
   `web/tsconfig.node.json`, `web/eslint.config.js` and `web/.gitignore`
   (typecheck/lint coverage for the harness plus ignoring its generated
   output). `docs/decisions.md` itself is the required deviation record.

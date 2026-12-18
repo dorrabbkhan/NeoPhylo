@@ -39,8 +39,8 @@ No comment is needed for passing steps.
 | 5 | `Tab into the matrix` | grid “Distance matrix”; gridcell “A, A: 0.000” is focused |
 | 6 | `ArrowDown` twice, then `ArrowRight` three times | gridcell “C, D: 0.205” is focused; each move names its two taxa and value |
 | 7 | `Enter` | the answer verdict is read and “Next step” becomes enabled |
-| 8 | `Tab` from the matrix | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed; outside the matrix grid, `←`/`→` step the trace |
-| 9 | `Tab` four times | button “Math” not pressed, then group “Trace stepper” buttons “Previous step”, “Play” and “Next step” in that order; press `Enter` on “Next step” and the new instruction and step count are readable |
+| 8 | `Tab` from the matrix, then `ArrowRight` | group “Explanation mode” with buttons “Concept” pressed and “Math” not pressed; outside the matrix grid, `←`/`→` step the trace when those keys reach the app; after the correct answer the trace is still at “step 0 of 4” |
+| 9 | `Tab` to “Next step”, then `Enter` | button “Math” not pressed, then group “Trace stepper” buttons “Play” and “Next step” in that order (“Previous step” is disabled at step 0 and is skipped); `Enter` advances to “step 1 of 4”; the next prediction prompt does not appear until the following trace step |
 | 10 | `Down to each tree panel` | image “True tree” or “Inferred tree”; full SVG topology is not yet exposed (known gap) |
 
 ## Walk 2 — Sandbox
@@ -96,10 +96,10 @@ If the app opens in Sandbox already, skip the mode change.
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down ×4` | the three header links are read first, then heading level 1 “Instructor guide” |
-| 2 | `Tab` twice | link “Back to NeoPhylo”, then link “Library” |
-| 3 | `Tab` | link “Labs” |
-| 4 | `Tab` | button “Print guide” |
-| 5 | `Tab` | link “Accessibility Conformance Report for NeoPhylo v1.5” |
+| 2 | `Shift+Tab` three times | moving back from the h1 reaches link “Labs”, then link “Library”, then link “Back to NeoPhylo” |
+| 3 | `Tab` | link “Library” |
+| 4 | `Tab` | link “Labs” |
+| 5 | `Tab` twice | button “Print guide”, then link “Accessibility Conformance Report for NeoPhylo v1.5” |
 | 6 | `Down through introduction` | organisation paragraphs are readable |
 | 7 | `Tab into a class plan` | ordered list items are links with title and minutes |
 | 8 | `Down to Total` | text such as “Total: 180 min” is read |
@@ -110,9 +110,9 @@ If the app opens in Sandbox already, skip the mode change.
 
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
-| 1 | `Down ×2` | link “Back to NeoPhylo”, then heading level 1 “Assignment builder” |
-| 2 | `Tab` twice | link “Back to NeoPhylo”, then radio group “What are you making?” with radio “Assignment” checked |
-| 3 | `Tab` | combo box “Assignment content” with “How Neighbor-Joining works” selected |
+| 1 | `Down` twice, then `1` | link “Back to NeoPhylo” and grouping “What are you making?” are read first; the h1 “Assignment builder” sits after that grouping and is reached by level-1 heading navigation |
+| 2 | `Shift+Tab` twice | moving back from the h1 reaches radio “Assignment” checked in group “What are you making?”, then link “Back to NeoPhylo” |
+| 3 | `Tab` twice | radio “Assignment” is passed again, then combo box “Assignment content” with “How Neighbor-Joining works” selected |
 | 4 | `Tab` | edit “Assignment title” with the current value |
 | 5 | `Tab` | text area “Instructions (optional)” |
 | 6 | `Tab` | combo box “Student id prompt” with its selected value |
@@ -149,7 +149,7 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Homework: NJ by hand” |
-| 2 | `Down` | instructions and graded-assignment explanation are read |
+| 2 | `Down` until “This assignment is graded” | instructions and the graded-assignment explanation are read through “This assignment is graded” |
 | 3 | `Tab` | edit “Email address”, empty |
 | 4 | `Type sr.student8@example.edu` | typed email is echoed |
 | 5 | `Tab` | button “Start” |
@@ -171,7 +171,7 @@ Ready `#a=` link built from `web/src/grade/__fixtures__/captured/bio101-nj-hw1.n
 | Step | Keys | Expected role/name/state announcement |
 |---:|---|---|
 | 1 | `Down` | heading level 1 “Homework: NJ by hand” |
-| 2 | `Down` | instructions and graded-assignment explanation are read |
+| 2 | `Down` until “This assignment is graded” | instructions and the graded-assignment explanation are read through “This assignment is graded” |
 | 3 | `Tab` | edit “Email address”, empty |
 | 4 | `Type sr.student9@example.edu` | typed email is echoed |
 | 5 | `Tab` | button “Start” |
@@ -300,8 +300,8 @@ Set the window/device emulation to **360×740** before opening the URL.
 | 6 | `Tab to Dark mode row` | radio group “Dark mode”; Off/On accurate |
 | 7 | `Tab to Presenter row` | radio group “Presenter mode”; Off/On accurate |
 | 8 | `Tab 12 more times` | focus stays inside dialog, never in page behind; when Tab wraps, “Close menu” is announced without repeating the dialog name |
-| 9 | `Enter on Lessons`, then `Tab` | dialog retitles “Lessons”; focus reaches “Back”, then lesson picks announce names/current state |
-| 10 | `Enter on Back` | dialog returns to “Menu”; focus moves to the “Lessons” tile |
+| 9 | `Shift+Tab` to “Lessons”, `Enter`, then `Tab` | the search starts in the tile list rather than tabbing around the whole sheet; the dialog retitles “Lessons”, focus reaches “Back”, then lesson picks announce names/current state |
+| 10 | `Enter on Back` | focus returns to the “Lessons” tile as “Lessons, button, current page”; NVDA does not re-announce “Menu dialog” |
 | 11 | `Escape` | dialog closes; focus returns to “Menu” |
 
 ## End

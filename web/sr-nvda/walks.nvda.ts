@@ -154,6 +154,70 @@ async function frameActiveElementNote(frame: FrameLocator): Promise<string> {
   });
 }
 
+async function readActiveElementState(page: Page) {
+  const handle = await page.evaluateHandle(() => document.activeElement);
+  const description = await handle.evaluate((element) => {
+    if (!(element instanceof Element)) return "none";
+    const text = (
+      element.getAttribute("aria-label") ??
+      element.textContent ??
+      ""
+    )
+      .replaceAll(/\s+/g, " ")
+      .trim()
+      .slice(0, 80);
+    return [
+      element.tagName,
+      ...(element.id === "" ? [] : [`#${element.id}`]),
+      `role=${element.getAttribute("role") ?? "(none)"}`,
+      `tabindex=${element.getAttribute("tabindex") ?? "(none)"}`,
+      ...(text === "" ? [] : [`text="${text}"`]),
+    ].join(" ");
+  });
+  return { handle, description };
+}
+
+/** Compare a real Playwright Tab with the NVDA-driven Tab that preceded it.
+ * The probe runs only after the step's speech capture and restores focus, so
+ * the transcript gets the browser/NVDA distinction without changing the walk. */
+async function playwrightTabProbeNote(page: Page): Promise<string> {
+  const before = await readActiveElementState(page);
+  let after;
+  try {
+    await page.keyboard.press("Tab");
+    after = await readActiveElementState(page);
+    let same = await before.handle.evaluate(
+      (beforeElement, afterElement) => beforeElement === afterElement,
+      after.handle,
+    );
+    for (let attempt = 0; same && attempt < 6; attempt += 1) {
+      await page.waitForTimeout(50);
+      const next = await readActiveElementState(page);
+      const nextSame = await before.handle.evaluate(
+        (beforeElement, afterElement) => beforeElement === afterElement,
+        next.handle,
+      );
+      await after.handle.dispose();
+      after = next;
+      same = nextSame;
+    }
+    await before.handle.evaluate((element) => {
+      if (element instanceof HTMLElement || element instanceof SVGElement) {
+        element.focus({ preventScroll: true });
+      }
+    });
+    const restored = await before.handle.evaluate(
+      (element) =>
+        element instanceof Element &&
+        element.ownerDocument.activeElement === element,
+    );
+    return `Playwright Tab probe after the NVDA Tab search: DOM focus ${same ? "did not move" : "moved"}; before=${before.description}; after=${after.description}; pre-probe focus ${restored ? "restored" : "could not be restored"}`;
+  } finally {
+    await after?.handle.dispose();
+    await before.handle.dispose();
+  }
+}
+
 test.describe("Walk 1 — Lesson", () => {
   test("records NVDA speech for the lesson walk", async ({ page, nvda }) => {
     await recordWalk("Walk 1 — Lesson", nvda, async (walk) => {
@@ -176,6 +240,8 @@ test.describe("Walk 1 — Lesson", () => {
           anchor: page.locator("#lesson-content"),
           syncFocus: true,
           syncFocusFromOutside: true,
+          syncCaretText: "Neighbor-Joining starts",
+          instrumentCaretSync: true,
         },
       );
 
@@ -206,6 +272,8 @@ test.describe("Walk 1 — Lesson", () => {
           anchor: page.locator("#lesson-content"),
           syncFocus: true,
           syncFocusFromOutside: true,
+          syncCaretText: "Neighbor-Joining starts",
+          instrumentCaretSync: true,
         },
       );
 
@@ -249,7 +317,7 @@ test.describe("Walk 1 — Lesson", () => {
       await step(
         walk,
         8,
-        "Tab from the matrix",
+        "Tab from the matrix, then ArrowRight",
         sequenceActions(
           pressAction(nvda, "Tab"),
           pressAction(nvda, "ArrowRight"),
@@ -260,32 +328,36 @@ test.describe("Walk 1 — Lesson", () => {
           /pressed/i,
           "Math",
           /not pressed/i,
-          /step 1 of 4/i,
+          /step 0 of 4/i,
         ],
-        { anchor: page.getByRole("button", { name: "Concept" }).first() },
+        {
+          anchor: page.getByRole("button", { name: "Concept" }).first(),
+          postCaptureNotes: (spoken) =>
+            Promise.resolve(
+              spoken.some((phrase) => phrase.trim() === "o")
+                ? 'isolated "o" diagnosis: ArrowRight is a browse-mode character-movement key here, so the single-letter speech is real NVDA speech rather than a capture cut-off'
+                : undefined,
+            ),
+        },
       );
 
       const nextStep = page.getByRole("button", { name: "Next step" }).first();
       await step(
         walk,
         9,
-        "Tab four times",
+        "Tab to “Next step”, then Enter",
         async () => {
-          await pressAction(nvda, "Tab", 4)();
-          // The scripted Enter is only for "Next step". If a mismatch left
-          // sequential focus elsewhere, fail before Enter rather than
-          // activating whichever link or control happens to own focus.
-          await expect(nextStep).toBeFocused();
+          await tabToAction(page, nvda, nextStep, 6)();
+          // The scripted Enter is only for "Next step"; tabToAction has
+          // already proved that it owns sequential focus.
           await pressAction(nvda, "Enter")();
         },
         [
           "Math",
           /not pressed/i,
-          "Previous step",
           "Play",
           "Next step",
-          /step 2 of 4/i,
-          /Four clusters remain/i,
+          /step 1 of 4/i,
         ],
         {
           anchor: nextStep,
@@ -306,6 +378,7 @@ test.describe("Walk 1 — Lesson", () => {
           anchor: page
             .getByRole("img", { name: /True tree|Inferred tree/ })
             .first(),
+          reAnchorBefore: page.locator(".tree-panel figcaption").first(),
         },
       );
     });
@@ -725,9 +798,22 @@ test.describe("Walk 5 — Instructor guide", () => {
       await step(
         walk,
         2,
-        "Tab twice",
-        pressAction(nvda, "Tab", 2),
-        ["Back to NeoPhylo", "Library", ROLE.link],
+        "Shift+Tab three times",
+        pressAction(nvda, "Shift+Tab", 3),
+        ["Labs", "Library", "Back to NeoPhylo", ROLE.link],
+        {
+          anchor: page
+            .getByRole("link", { name: "Back to NeoPhylo", exact: true })
+            .first(),
+        },
+      );
+
+      await step(
+        walk,
+        3,
+        "Tab",
+        pressAction(nvda, "Tab"),
+        ["Library", ROLE.link],
         {
           anchor: page
             .getByRole("link", { name: "Library", exact: true })
@@ -737,7 +823,7 @@ test.describe("Walk 5 — Instructor guide", () => {
 
       await step(
         walk,
-        3,
+        4,
         "Tab",
         pressAction(nvda, "Tab"),
         ["Labs", ROLE.link],
@@ -750,19 +836,15 @@ test.describe("Walk 5 — Instructor guide", () => {
 
       await step(
         walk,
-        4,
-        "Tab",
-        pressAction(nvda, "Tab"),
-        ["Print guide", ROLE.button],
-        { anchor: page.getByRole("button", { name: "Print guide" }) },
-      );
-
-      await step(
-        walk,
         5,
-        "Tab",
-        pressAction(nvda, "Tab"),
-        ["Accessibility Conformance Report for NeoPhylo v1.5", ROLE.link],
+        "Tab twice",
+        pressAction(nvda, "Tab", 2),
+        [
+          "Print guide",
+          ROLE.button,
+          "Accessibility Conformance Report for NeoPhylo v1.5",
+          ROLE.link,
+        ],
         {
           anchor: page.getByRole("link", {
             name: "Accessibility Conformance Report for NeoPhylo v1.5",
@@ -821,9 +903,17 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
       await step(
         walk,
         1,
-        "Down ×2",
-        browseNextAction(nvda, 2),
-        ["Back to NeoPhylo", ROLE.heading1, "Assignment builder"],
+        "Down twice, then `1`",
+        sequenceActions(
+          browseNextAction(nvda, 2),
+          performAction(nvda, nvda.keyboardCommands.moveToNextHeadingLevel1),
+        ),
+        [
+          "Back to NeoPhylo",
+          "What are you making?",
+          ROLE.heading1,
+          "Assignment builder",
+        ],
         {
           anchor: page.getByRole("heading", {
             level: 1,
@@ -835,24 +925,36 @@ test.describe("Walk 6 — Editor and assignment builder", () => {
       await step(
         walk,
         2,
-        "Tab twice",
-        pressAction(nvda, "Tab", 2),
+        "Shift+Tab twice",
+        pressAction(nvda, "Shift+Tab", 2),
         [
-          "Back to NeoPhylo",
           "What are you making?",
           "Assignment",
           /checked/i,
           ROLE.radio,
+          "Back to NeoPhylo",
+          ROLE.link,
         ],
-        { anchor: page.getByRole("radio", { name: "Assignment", exact: true }) },
+        {
+          anchor: page
+            .getByRole("link", { name: "Back to NeoPhylo", exact: true })
+            .first(),
+        },
       );
 
       await step(
         walk,
         3,
-        "Tab",
-        pressAction(nvda, "Tab"),
-        ["Assignment content", "How Neighbor-Joining works", ROLE.comboBox],
+        "Tab twice",
+        pressAction(nvda, "Tab", 2),
+        [
+          "Assignment",
+          /checked/i,
+          ROLE.radio,
+          "Assignment content",
+          "How Neighbor-Joining works",
+          ROLE.comboBox,
+        ],
         { anchor: page.getByRole("combobox", { name: "Assignment content" }) },
       );
 
@@ -1041,6 +1143,7 @@ test.describe("Walk 7 — Reading area", () => {
         "Tab into first tree",
         tabToAction(page, nvda, root, 10),
         [/tree/i, rootName],
+        { postCaptureNotes: () => playwrightTabProbeNote(page) },
       );
 
       await step(
@@ -1174,8 +1277,8 @@ async function runAssignmentFinishWalk(
   await step(
     walk,
     2,
-    "Down",
-    browseNextAction(nvda),
+    "Down until “This assignment is graded”",
+    browseUntilAction(nvda, /This assignment is graded/i, 8),
     [
       /Work through the joins and answer the graded tasks/i,
       /This assignment is graded/i,
@@ -2226,9 +2329,9 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
         await step(
           walk,
           9,
-          "Enter on “Lessons”, then `Tab`",
+          "Shift+Tab to “Lessons”, Enter, then `Tab`",
           async () => {
-            await tabToAction(page, nvda, tile("Lessons"), 20)();
+            await tabToAction(page, nvda, tile("Lessons"), 20, "Shift+Tab")();
             await pressAction(nvda, "Enter")();
             await expect(lessonsSheet).toBeVisible();
             await pressAction(nvda, "Tab")();
@@ -2259,7 +2362,7 @@ test.describe("Walk 16 — Header at 360×740 and phone sheet", () => {
             await pressAction(nvda, "Enter")();
             await expect(menuSheet).toBeVisible();
           },
-          ["Menu", ROLE.dialog, "Lessons"],
+          ["Lessons", ROLE.button, /current page/i],
           { anchor: tile("Lessons"), syncFocus: true },
         );
 

@@ -4,6 +4,8 @@ import type { WindowsKeyCodeCommand } from "@guidepup/guidepup";
 import type { NVDAPlaywright } from "@guidepup/playwright";
 import type { Locator, Page } from "@playwright/test";
 
+import { matchesNvdaExpectation } from "./speechNormalize";
+
 export type Nvda = NVDAPlaywright;
 
 /** A scripted action. `anchor` is metadata, not part of the action: when the
@@ -15,6 +17,10 @@ export interface WalkAction {
   /** Browse-mode speech can lag a keypress; silence in these actions gets one
    * late-log recheck before the transcript declares "(no speech captured)". */
   expectSpeech?: boolean;
+  /** Diagnostic facts discovered while the action ran (for example a
+   * browse-until search stopped at the document end). The harness copies them
+   * into the step's transcript notes; they are not expectations. */
+  diagnosticNotes?: string[];
 }
 
 /** True when this exact element owns DOM focus, including inside a frame. */
@@ -104,7 +110,17 @@ export function browseNextAction(nvda: Nvda, count = 1): WalkAction {
 /** Combine small actions into the single action one scripted step records. */
 export function sequenceActions(...actions: readonly WalkAction[]): WalkAction {
   const sequence: WalkAction = async () => {
-    for (const action of actions) await action();
+    sequence.diagnosticNotes = [];
+    for (const action of actions) {
+      try {
+        await action();
+      } finally {
+        if (action.diagnosticNotes !== undefined) {
+          sequence.diagnosticNotes?.push(...action.diagnosticNotes);
+          action.diagnosticNotes = [];
+        }
+      }
+    }
   };
   sequence.expectSpeech = actions.some((action) => action.expectSpeech === true);
   return sequence;
@@ -269,6 +285,7 @@ export function tabToAction(
   nvda: Nvda,
   target: Locator,
   maxTabs = 60,
+  key: "Tab" | "Shift+Tab" = "Tab",
 ): WalkAction {
   const action: WalkAction = async () => {
     await target.waitFor({ state: "visible", timeout: 15_000 });
@@ -283,26 +300,26 @@ export function tabToAction(
       return snapshot;
     };
 
-    const initial = await recordSnapshot("before Tab");
+    const initial = await recordSnapshot(`before ${key}`);
     seen.add(initial.identity);
     let previousIdentity = initial.identity;
     let retriedIdentity: number | null = null;
     for (let i = 0; i < maxTabs; i += 1) {
       if (await isFocused(target)) return;
-      await nvda.press("Tab", { capture: true });
+      await nvda.press(key, { capture: true });
       if (await waitForTargetFocus(target)) return;
       const settled = await readSettledFocusSnapshot(page, previousIdentity);
-      const snapshot = await recordSnapshot(`after Tab ${i + 1}`, settled);
+      const snapshot = await recordSnapshot(`after ${key} ${i + 1}`, settled);
       if (!snapshot.documentHasFocus) {
         throw new Error(
-          `NVDA Tab stopped after ${i + 1} presses because focus left the document (OS shell or browser chrome). Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
+          `NVDA ${key} stopped after ${i + 1} presses because focus left the document (OS shell or browser chrome). Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
         );
       }
       if (seen.has(snapshot.identity)) {
         const unchangedSincePrevious = snapshot.identity === previousIdentity;
         if (!unchangedSincePrevious || retriedIdentity === snapshot.identity) {
           throw new Error(
-            `NVDA Tab stopped after ${i + 1} presses because sequential focus wrapped or stopped moving. Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
+            `NVDA ${key} stopped after ${i + 1} presses because sequential focus wrapped or stopped moving. Final DOM focus snapshot: ${formatFocusSnapshot(snapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
           );
         }
         // A programmatic tabindex="-1" focus target can need one extra real
@@ -318,7 +335,7 @@ export function tabToAction(
     }
     const finalSnapshot = await readFocusSnapshot(page);
     throw new Error(
-      `NVDA Tab did not reach the expected element within ${maxTabs} presses. Final DOM focus snapshot: ${formatFocusSnapshot(finalSnapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
+      `NVDA ${key} did not reach the expected element within ${maxTabs} presses. Final DOM focus snapshot: ${formatFocusSnapshot(finalSnapshot)}. Focus sequence:\n${formatFocusSequence(snapshots)}`,
     );
   };
   action.anchor = target;
@@ -326,20 +343,52 @@ export function tabToAction(
 }
 
 /** Move down in browse mode until the speech log mentions `needle`. This is
- * for script steps written as "Down through/to" rather than a fixed count. */
+ * for script steps written as "Down through/to" rather than a fixed count.
+ * The search stops at the document end instead of repeating the final line
+ * for the rest of the walk. */
 export function browseUntilAction(
   nvda: Nvda,
   needle: RegExp,
   maxMoves = 20,
 ): WalkAction {
   const action: WalkAction = async () => {
+    action.diagnosticNotes = [];
     await ensureBrowseMode(nvda);
     const startLength = (await nvda.spokenPhraseLog()).length;
+    let lastPhraseKey = "";
+    let repeatedPhraseCount = 0;
     for (let i = 0; i < maxMoves; i += 1) {
       const spoken = await nvda.spokenPhraseLog();
-      needle.lastIndex = 0;
-      if (needle.test(spoken.slice(startLength).join("\n"))) return;
+      if (matchesNvdaExpectation(needle, spoken.slice(startLength))) return;
+      const beforeMoveLength = spoken.length;
       await nvda.next({ capture: true });
+      const afterMove = await nvda.spokenPhraseLog();
+      const moveSpeech = afterMove
+        .slice(beforeMoveLength)
+        .map((phrase) => phrase.trim())
+        .filter((phrase) => phrase.length > 0);
+      if (
+        moveSpeech.some((phrase) =>
+          /\b(?:end|bottom) of (?:the )?document\b/i.test(phrase),
+        )
+      ) {
+        action.diagnosticNotes.push(
+          `end of document — browse-until stopped before finding ${needle}`,
+        );
+        return;
+      }
+      const phrase = moveSpeech[moveSpeech.length - 1];
+      if (phrase === undefined) continue;
+      const phraseKey = phrase.replaceAll(/\s+/g, " ").toLowerCase();
+      repeatedPhraseCount =
+        phraseKey === lastPhraseKey ? repeatedPhraseCount + 1 : 1;
+      lastPhraseKey = phraseKey;
+      if (repeatedPhraseCount >= 3) {
+        action.diagnosticNotes.push(
+          `end of document — browse-until stopped after the same phrase repeated 3 times without finding ${needle}: "${phrase}"`,
+        );
+        return;
+      }
     }
   };
   action.expectSpeech = true;

@@ -2,6 +2,7 @@
 
 import type { Locator } from "@playwright/test";
 
+import { ensureBrowseMode } from "./actions";
 import type { Nvda } from "./actions";
 
 export function delay(ms: number): Promise<void> {
@@ -126,8 +127,64 @@ async function focusOutsideOfTarget(target: Locator): Promise<void> {
   await delay(150);
 }
 
+/** Report the review cursor's current line without leaving the speech in the
+ * next step's capture. In browse mode NVDA's review cursor follows the browse
+ * caret, so this is the least invasive caret-position evidence available to
+ * the harness. */
+async function reportCurrentReviewLine(nvda: Nvda): Promise<string> {
+  await nvda.clearSpokenPhraseLog();
+  await nvda.perform(nvda.keyboardCommands.reportCurrentLineInReview, {
+    capture: true,
+  });
+  const heard = (await nvda.spokenPhraseLog())
+    .map((phrase) => phrase.trim())
+    .filter((phrase) => phrase.length > 0 && !isHarnessModeSpeech(phrase))
+    .join(" | ");
+  await nvda.clearSpokenPhraseLog();
+  return heard === "" ? "(no review-line speech)" : heard;
+}
+
+/** Place the browse caret on unique text with NVDA's own browse-mode find.
+ * Focus events alone cannot express a position inside a large focused column:
+ * NVDA reads the column as one object and can leave the caret after it. The
+ * find keys are harness-only positioning noise, captured and cleared before
+ * the scripted step continues. */
+async function placeBrowseCaretAtText(
+  nvda: Nvda,
+  text: string,
+): Promise<string> {
+  await ensureBrowseMode(nvda);
+  await nvda.press("Control+Home", { capture: true });
+  await interruptSpeech(nvda);
+  await nvda.perform(nvda.keyboardCommands.find, { capture: true });
+  await nvda.press("Control+A", { capture: true });
+  await nvda.type(text, { capture: true });
+  await nvda.press("Enter", { capture: true });
+  const heard = (await nvda.spokenPhraseLog()).join("\n");
+  const failure = /(?:not found|no occurrence|unable to find)/i.test(heard);
+  if (failure) {
+    await nvda.press("Escape", { capture: true }).catch(() => undefined);
+  }
+  await interruptSpeech(nvda);
+  return failure
+    ? `NVDA browse-mode find did not place the caret on "${text}"`
+    : `browse caret placed with NVDA find: "${text}"`;
+}
+
 interface SyncBrowseCursorOptions {
   viaOutside?: boolean;
+  /** After the focus sync, place the browse caret on this unique text with
+   * NVDA's browse-mode find. Use only where the script's next Down must start
+   * after a specific first line inside a large focused container. */
+  caretText?: string;
+  /** Record review-line text before and after the synchronisation. */
+  instrument?: boolean;
+}
+
+export interface BrowseCaretSyncReport {
+  beforeReviewLine?: string;
+  afterReviewLine?: string;
+  placementNote?: string;
 }
 
 /** Move NVDA's browse caret to `target` by producing a fresh focus event for
@@ -144,7 +201,11 @@ export async function syncBrowseCursorToFocus(
   nvda: Nvda,
   target: Locator,
   options: SyncBrowseCursorOptions = {},
-): Promise<void> {
+): Promise<BrowseCaretSyncReport> {
+  const report: BrowseCaretSyncReport = {};
+  if (options.instrument === true) {
+    report.beforeReviewLine = await reportCurrentReviewLine(nvda);
+  }
   if (options.viaOutside === true) {
     await nvda.capture(async () => focusOutsideOfTarget(target), {
       capture: true,
@@ -153,6 +214,16 @@ export async function syncBrowseCursorToFocus(
   }
   await nvda.capture(async () => focusAnchor(target, true), { capture: true });
   await interruptSpeech(nvda);
+  if (options.caretText !== undefined) {
+    report.placementNote = await placeBrowseCaretAtText(
+      nvda,
+      options.caretText,
+    );
+  }
+  if (options.instrument === true) {
+    report.afterReviewLine = await reportCurrentReviewLine(nvda);
+  }
+  return report;
 }
 
 /** Focus an anchor even when it is a non-interactive heading, region or text
