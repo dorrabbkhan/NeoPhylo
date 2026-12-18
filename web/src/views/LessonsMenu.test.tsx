@@ -5,10 +5,11 @@
 // Task 12 round 3 (§6.7, owner decision B): with `onTakeTour` set — the
 // ≥ 1280 case — a "Take the tour" action row is the menu's last item.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LESSONS } from "../lessons/catalog";
+import { watchCloseRace } from "../test/menuCloseRace";
 import { LessonsMenu } from "./LessonsMenu";
 
 afterEach(cleanup);
@@ -92,13 +93,35 @@ describe("LessonsMenu", () => {
     expect(onPick).toHaveBeenCalledWith("cytochrome-c");
   });
 
-  it("Escape closes the menu and returns focus to the button", () => {
+  it("Escape closes the menu and returns focus to the button", async () => {
     render(<LessonsMenu currentId={null} onPick={() => {}} />);
     fireEvent.keyDown(menuButton(), { key: " " });
     expect(screen.getByRole("menu")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(menuButton());
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(menuButton()));
+  });
+
+  it("keeps the menu mounted while aria-expanded=false settles before Escape returns focus", async () => {
+    render(<LessonsMenu currentId={null} onPick={() => {}} />);
+    const button = menuButton();
+    fireEvent.keyDown(button, { key: " " });
+    const menu = screen.getByRole("menu");
+    const watch = watchCloseRace(button, menu);
+    try {
+      fireEvent.keyDown(menu, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(button));
+      expect(watch.data.expandedAtFocus).toBe("false");
+      expect(watch.data.overlayPresentWhenCollapsed).toBe(true);
+      expect(watch.data.overlayPresentAtFocus).toBe(true);
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(
+        watch.data.sawBody,
+        `focus sequence: ${watch.data.focusSequence.join(" → ")}`,
+      ).toBe(false);
+    } finally {
+      watch.stop();
+    }
   });
 
   it("Home/End jump to the first and last items", () => {

@@ -83,6 +83,108 @@ async function expectVisibleFocusOutline(item: Locator, what: string) {
   ).toBeGreaterThanOrEqual(2);
 }
 
+interface CloseRaceData {
+  expandedAtFocus: string | null;
+  overlayPresentWhenCollapsed: boolean | null;
+  overlayPresentAtFocus: boolean | null;
+  bodyAtFrame: boolean;
+  focused: boolean;
+  focusSequence: string[];
+}
+
+/** SC 4.1.2 (v1.5 Task 13 follow-up A): a menu trigger must already
+ * report collapsed when focus lands back on it, the overlay must stay
+ * mounted while that collapsed state settles, and focus must never fall
+ * to <body> in between. Arm the listeners only after the menu/sheet has
+ * opened — opening itself starts on the trigger, and the race this pins
+ * is the focus return on Escape. */
+async function armCloseRaceWatch(button: Locator, overlaySelector: string) {
+  await button.evaluate((el, selector) => {
+    const overlay = document.querySelector(selector);
+    const data: CloseRaceData = {
+      expandedAtFocus: null,
+      overlayPresentWhenCollapsed: null,
+      overlayPresentAtFocus: null,
+      bodyAtFrame: false,
+      focused: false,
+      focusSequence: [],
+    };
+    (window as unknown as { closeRace: CloseRaceData }).closeRace = data;
+
+    const name = (target: EventTarget | null) => {
+      if (target === el) return "trigger";
+      if (target instanceof Node && overlay?.contains(target)) return "overlay";
+      if (target === document.body) return "body";
+      return target instanceof Element ? target.tagName.toLowerCase() : "none";
+    };
+    const recordFocus = (event: Event) => {
+      data.focusSequence.push(`${event.type}:${name(event.target)}`);
+    };
+    document.addEventListener("focus", recordFocus, true);
+    document.addEventListener("blur", recordFocus, true);
+
+    const observer = new MutationObserver(() => {
+      if (
+        data.overlayPresentWhenCollapsed === null &&
+        el.getAttribute("aria-expanded") === "false"
+      ) {
+        data.overlayPresentWhenCollapsed = overlay?.isConnected === true;
+      }
+    });
+    observer.observe(el, {
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+    });
+
+    el.addEventListener(
+      "focus",
+      () => {
+        data.expandedAtFocus = el.getAttribute("aria-expanded");
+        data.overlayPresentAtFocus = overlay?.isConnected === true;
+        data.focused = true;
+        observer.disconnect();
+        document.removeEventListener("focus", recordFocus, true);
+        document.removeEventListener("blur", recordFocus, true);
+      },
+      { once: true },
+    );
+
+    const sample = () => {
+      if (document.activeElement === document.body) data.bodyAtFrame = true;
+      if (!data.focused) window.requestAnimationFrame(sample);
+    };
+    window.requestAnimationFrame(sample);
+  }, overlaySelector);
+}
+
+async function closeRaceData(page: Page) {
+  return page.evaluate(
+    () => (window as unknown as { closeRace: CloseRaceData }).closeRace,
+  );
+}
+
+async function expectCollapsedBeforeFocusReturns(
+  page: Page,
+  button: Locator,
+  overlay: Locator,
+  overlaySelector: string,
+) {
+  await armCloseRaceWatch(button, overlaySelector);
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await expect(overlay).toHaveCount(0);
+  await expect
+    .poll(async () => (await closeRaceData(page)).expandedAtFocus)
+    .toBe("false");
+  const data = await closeRaceData(page);
+  expect(data.overlayPresentWhenCollapsed).toBe(true);
+  expect(data.overlayPresentAtFocus).toBe(true);
+  expect(
+    data.bodyAtFrame,
+    `focus sequence: ${data.focusSequence.join(" → ")}`,
+  ).toBe(false);
+}
+
 for (const bp of [
   { w: 1920, items: ["Lessons", "Library", "Labs", "Reading trees", "Guides", "Dark mode", "Presenter mode"], name: "wide" },
   { w: 1280, items: ["Lessons", "Library", "Labs", "Reading trees", "Guides", "Dark mode", "Presenter mode"], name: "wide" },
@@ -217,6 +319,32 @@ test("narrow's More menu keeps all ten secondary items", async ({
   ]);
 });
 
+for (const menuCase of [
+  { name: "More", w: 1024, h: 768, selector: ".more-menu-list" },
+  { name: "Guides", w: 1920, h: 1080, selector: ".guides-menu-list" },
+  { name: "Lessons", w: 1920, h: 1080, selector: ".lessons-menu-list" },
+] as const) {
+  test(`${menuCase.name} (${menuCase.w}×${menuCase.h}): the closing menu stays mounted until collapsed focus returns`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: menuCase.w, height: menuCase.h });
+    await page.goto("/?lesson=nj-basics");
+    await waitForApp(page);
+
+    const trigger = page.getByRole("button", { name: menuCase.name, exact: true });
+    await trigger.click();
+    const menu = page.getByRole("menu", { name: menuCase.name });
+    await expect(menu).toBeVisible();
+    await expectCollapsedBeforeFocusReturns(
+      page,
+      trigger,
+      menu,
+      menuCase.selector,
+    );
+    await expect(menu).toHaveCount(0);
+  });
+}
+
 /* ---- compact (<768 px): the Menu button and the phone sheet ---- */
 
 test("compact: the header is wordmark, title and Menu; the sheet carries the rest and the Mode row", async ({
@@ -279,8 +407,10 @@ test("compact: the header is wordmark, title and Menu; the sheet carries the res
     expect(inside, "Tab stays inside the phone sheet").toBe(true);
   }
 
-  // Escape closes and restores focus to the Menu button.
-  await page.keyboard.press("Escape");
+  // Escape closes and restores focus to the Menu button — already
+  // aria-expanded="false" when the focus event reaches it, with the
+  // sheet still mounted for that state transition (SC 4.1.2).
+  await expectCollapsedBeforeFocusReturns(page, menu, sheet, ".phone-sheet");
   await expect(sheet).toHaveCount(0);
   await expect(menu).toBeFocused();
 });

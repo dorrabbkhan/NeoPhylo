@@ -14,9 +14,11 @@ afterEach(cleanup);
 function TestSheet({
   onClose = vi.fn(),
   closeOnBackdrop,
+  trapFocus,
 }: {
   onClose?: () => void;
   closeOnBackdrop?: boolean;
+  trapFocus?: boolean;
 }) {
   return (
     <Sheet
@@ -24,6 +26,7 @@ function TestSheet({
       labelledBy="sheet-title"
       onClose={onClose}
       closeOnBackdrop={closeOnBackdrop}
+      trapFocus={trapFocus}
     >
       <h2 id="sheet-title">Title</h2>
       <button type="button">first</button>
@@ -67,6 +70,18 @@ describe("Sheet", () => {
     expect(document.activeElement).toBe(first);
     (first as HTMLElement).focus();
     fireEvent.keyDown(dialog, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+  });
+
+  it("trapFocus=false releases the trap for the phone sheet's closing handoff", () => {
+    const { getByRole, getByText } = render(<TestSheet trapFocus={false} />);
+    const dialog = getByRole("dialog");
+    const last = getByText("last");
+    (last as HTMLElement).focus();
+    const notPrevented = fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(notPrevented).toBe(true);
+    // jsdom does not perform the browser's default Tab move; the pin is
+    // that Sheet did not pull focus back to the first control.
     expect(document.activeElement).toBe(last);
   });
 

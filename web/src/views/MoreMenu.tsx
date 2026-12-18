@@ -14,11 +14,12 @@
 // v1.4c Task 12 (spec §7.1): the More menu's "Library" item goes
 // through the caller's action so the unsaved-work question can run.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { REPO_URL } from "../config";
 
+import { focusAfterClosed } from "./focusAfterClosed";
 import { NavItem } from "./nav/NavItem";
 import type { IconName } from "./nav/Icon";
 
@@ -42,20 +43,47 @@ interface MenuButtonProps {
 
 function MenuButton({ label, icon, className, items }: MenuButtonProps) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
 
   const openAt = (index: number) => {
+    setClosing(false);
     setActive(index);
     setOpen(true);
   };
 
-  const closeMenu = (backToButton: boolean) => {
+  const restoreFocus = useRef(false);
+
+  const closeMenu = (backToButton: boolean, deferFocus = false) => {
+    if (deferFocus) {
+      setClosing(true);
+      return;
+    }
+    restoreFocus.current = backToButton;
+    setClosing(false);
     setOpen(false);
-    if (backToButton) buttonRef.current?.focus();
   };
+
+  useLayoutEffect(() => {
+    const button = buttonRef.current;
+    if (closing) {
+      if (button === null) return;
+      return focusAfterClosed(
+        button,
+        () => button.getAttribute("aria-expanded") === "false",
+        () => {
+          setOpen(false);
+          setClosing(false);
+        },
+      );
+    }
+    if (open || !restoreFocus.current || button === null) return;
+    restoreFocus.current = false;
+    button.focus();
+  }, [open, closing]);
 
   // Move DOM focus to the active item once the menu is open.
   useEffect(() => {
@@ -66,7 +94,11 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(e.target as Node)) {
+        restoreFocus.current = false;
+        setClosing(false);
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -113,10 +145,10 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
         break;
       case "Escape":
         e.preventDefault();
-        closeMenu(true);
+        closeMenu(true, true);
         break;
       case "Tab":
-        setOpen(false);
+        closeMenu(false);
         break;
       default:
         break;
@@ -138,7 +170,7 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
         label={label}
         elementRef={buttonRef}
         hasPopup="menu"
-        expanded={open}
+        expanded={open && !closing}
         onClick={() => (open ? closeMenu(false) : openAt(0))}
         onKeyDown={onButtonKeyDown}
       />

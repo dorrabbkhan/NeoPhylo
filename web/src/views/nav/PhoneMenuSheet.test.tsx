@@ -84,6 +84,20 @@ describe("PhoneMenuSheet — the dialog contract (§16.3)", () => {
     );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("releases the Tab trap during the closing focus handoff", () => {
+    setup({ closing: true });
+    const close = screen.getByRole("button", { name: "Close menu" });
+    close.focus();
+    const notPrevented = fireEvent.keyDown(screen.getByRole("dialog"), {
+      key: "Tab",
+      shiftKey: true,
+    });
+    expect(notPrevented).toBe(true);
+    // jsdom does not perform the browser's default Tab move; the pin is
+    // that the trap did not pull focus back to the sheet's last control.
+    expect(document.activeElement).toBe(close);
+  });
 });
 
 describe("PhoneMenuSheet — tile inventory", () => {

@@ -7,13 +7,14 @@
 // every assertion that used to target the old chips has an equivalent
 // here (see docs/decisions.md "v1.5 Task 2").
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Dispatch } from "react";
 
 import type { Breakpoint } from "../design/breakpoints";
 import type { Action } from "../state/session";
+import { watchCloseRace } from "../test/menuCloseRace";
 
 import { Header } from "./Header";
 
@@ -201,7 +202,7 @@ describe("Header — compact phone sheet (§16.3, M2)", () => {
     ).toBeNull();
   });
 
-  it("the Menu button opens the sheet dialog; Esc closes it", () => {
+  it("the Menu button opens the sheet dialog; Esc closes it", async () => {
     setup("compact");
     const menu = screen.getByRole("button", { name: "Menu" });
     // jsdom's click doesn't move focus — a real tap focuses first.
@@ -211,10 +212,33 @@ describe("Header — compact phone sheet (§16.3, M2)", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(menu.getAttribute("aria-expanded")).toBe("true");
     fireEvent.keyDown(dialog, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(menu.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // The Sheet's contract: focus returns to the opener.
-    expect(document.activeElement).toBe(menu);
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+  });
+
+  it("keeps the sheet mounted while aria-expanded=false settles before Escape returns focus", async () => {
+    setup("compact");
+    const menu = screen.getByRole("button", { name: "Menu" });
+    menu.focus();
+    fireEvent.click(menu);
+    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    const watch = watchCloseRace(menu, dialog);
+    try {
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(menu));
+      expect(watch.data.expandedAtFocus).toBe("false");
+      expect(watch.data.overlayPresentWhenCollapsed).toBe(true);
+      expect(watch.data.overlayPresentAtFocus).toBe(true);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(
+        watch.data.sawBody,
+        `focus sequence: ${watch.data.focusSequence.join(" → ")}`,
+      ).toBe(false);
+    } finally {
+      watch.stop();
+    }
   });
 
   it("the sheet's Lessons tile opens the in-sheet lesson list; Back returns", () => {

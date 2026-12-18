@@ -27,13 +27,14 @@
 // scrim; the Reading trees link routes a plain click through
 // onOpenReading so the unsaved-work question still runs.
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Dispatch } from "react";
 
 import type { Breakpoint } from "../design/breakpoints";
 import type { ThemeName } from "../design/tokens";
 import type { Action, Session } from "../state/session";
 
+import { focusAfterClosed } from "./focusAfterClosed";
 import { LessonsMenu } from "./LessonsMenu";
 import { GuidesMenu, MoreMenu } from "./MoreMenu";
 import { PresenterToggle } from "./PresenterToggle";
@@ -98,6 +99,38 @@ export function Header({
   const compact = breakpoint === "compact";
   const belowWide = !wide;
   const [phoneMenu, setPhoneMenu] = useState(false);
+  const [phoneMenuClosing, setPhoneMenuClosing] = useState(false);
+  const phoneMenuButtonRef = useRef<HTMLElement>(null);
+  const phoneMenuWasOpen = useRef(false);
+  const phoneMenuFocusDeferred = useRef(true);
+
+  useLayoutEffect(() => {
+    const button = phoneMenuButtonRef.current;
+    if (
+      !phoneMenu &&
+      phoneMenuWasOpen.current &&
+      button !== null &&
+      !phoneMenuFocusDeferred.current
+    ) {
+      button.focus();
+    }
+    phoneMenuWasOpen.current = phoneMenu;
+  }, [phoneMenu]);
+
+  useLayoutEffect(() => {
+    if (!phoneMenuClosing) return;
+    const button = phoneMenuButtonRef.current;
+    if (button === null) return;
+    return focusAfterClosed(
+      button,
+      () => button.getAttribute("aria-expanded") === "false",
+      () => {
+        setPhoneMenu(false);
+        setPhoneMenuClosing(false);
+      },
+    );
+  }, [phoneMenuClosing]);
+
   return (
     <header className="app-header">
       <a
@@ -136,13 +169,26 @@ export function Header({
               label="Menu"
               className="nav-menu-button"
               hasPopup="dialog"
-              expanded={phoneMenu}
-              onActivate={() => setPhoneMenu((v) => !v)}
+              expanded={phoneMenu && !phoneMenuClosing}
+              elementRef={phoneMenuButtonRef}
+              onActivate={() => {
+                setPhoneMenuClosing(false);
+                setPhoneMenu((v) => !v);
+              }}
             />
           </div>
           <PhoneMenuSheet
             open={phoneMenu}
-            onClose={() => setPhoneMenu(false)}
+            closing={phoneMenuClosing}
+            onClose={(deferFocusRestore = true) => {
+              phoneMenuFocusDeferred.current = deferFocusRestore;
+              if (deferFocusRestore) {
+                setPhoneMenuClosing(true);
+              } else {
+                setPhoneMenuClosing(false);
+                setPhoneMenu(false);
+              }
+            }}
             currentLessonId={currentLessonId}
             onPickLesson={onPickLesson}
             onOpenPhylipHelp={onOpenPhylipHelp}
