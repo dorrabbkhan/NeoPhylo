@@ -27,13 +27,14 @@
 // scrim; the Reading trees link routes a plain click through
 // onOpenReading so the unsaved-work question still runs.
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Dispatch } from "react";
 
 import type { Breakpoint } from "../design/breakpoints";
 import type { ThemeName } from "../design/tokens";
 import type { Action, Session } from "../state/session";
 
+import { focusAfterClosed } from "./focusAfterClosed";
 import { LessonsMenu } from "./LessonsMenu";
 import { GuidesMenu, MoreMenu } from "./MoreMenu";
 import { PresenterToggle } from "./PresenterToggle";
@@ -98,6 +99,25 @@ export function Header({
   const compact = breakpoint === "compact";
   const belowWide = !wide;
   const [phoneMenu, setPhoneMenu] = useState(false);
+  const phoneMenuButtonRef = useRef<HTMLElement>(null);
+  const phoneMenuWasOpen = useRef(false);
+  const phoneMenuFocusDeferred = useRef(true);
+
+  useLayoutEffect(() => {
+    const button = phoneMenuButtonRef.current;
+    if (!phoneMenu && phoneMenuWasOpen.current && button !== null) {
+      if (phoneMenuFocusDeferred.current) {
+        focusAfterClosed(
+          button,
+          () => button.getAttribute("aria-expanded") === "false",
+        );
+      } else {
+        button.focus();
+      }
+    }
+    phoneMenuWasOpen.current = phoneMenu;
+  }, [phoneMenu]);
+
   return (
     <header className="app-header">
       <a
@@ -137,12 +157,16 @@ export function Header({
               className="nav-menu-button"
               hasPopup="dialog"
               expanded={phoneMenu}
+              elementRef={phoneMenuButtonRef}
               onActivate={() => setPhoneMenu((v) => !v)}
             />
           </div>
           <PhoneMenuSheet
             open={phoneMenu}
-            onClose={() => setPhoneMenu(false)}
+            onClose={(deferFocusRestore = true) => {
+              phoneMenuFocusDeferred.current = deferFocusRestore;
+              setPhoneMenu(false);
+            }}
             currentLessonId={currentLessonId}
             onPickLesson={onPickLesson}
             onOpenPhylipHelp={onOpenPhylipHelp}

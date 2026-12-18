@@ -13,6 +13,7 @@
 // `onKeyDown`, run before the trap so they can preventDefault.
 
 import { useEffect, useRef } from "react";
+
 import type { KeyboardEvent, ReactNode } from "react";
 
 export interface SheetProps {
@@ -30,6 +31,7 @@ export interface SheetProps {
   closeOnBackdrop?: boolean;
   /** Panel-specific keys, before the focus trap. */
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
+  restoreFocus?: boolean;
   children: ReactNode;
 }
 
@@ -46,6 +48,7 @@ export function Sheet({
   onClose,
   closeOnBackdrop = false,
   onKeyDown,
+  restoreFocus = true,
   children,
 }: SheetProps) {
   const panelRef = useRef<HTMLElement>(null);
@@ -71,10 +74,10 @@ export function Sheet({
     return () => {
       const el = restoreRef.current;
       if (el instanceof HTMLElement || el instanceof SVGElement) {
-        if (el.isConnected) el.focus();
+        if (restoreFocus && el.isConnected) el.focus();
       }
     };
-  }, []);
+  }, [restoreFocus]);
 
   const handleKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === "Escape") {

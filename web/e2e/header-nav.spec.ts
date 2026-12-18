@@ -83,6 +83,43 @@ async function expectVisibleFocusOutline(item: Locator, what: string) {
   ).toBeGreaterThanOrEqual(2);
 }
 
+/** SC 4.1.2 (v1.5 Task 13 follow-up A): a menu trigger must already
+ * report collapsed when focus lands back on it. Arm the listener only
+ * after the menu/sheet has opened — opening itself starts on the
+ * trigger, and the race this pins is the focus return on Escape. */
+async function armExpandedAtFocus(button: Locator) {
+  await button.evaluate((el) => {
+    document.documentElement.removeAttribute("data-expanded-at-focus");
+    el.addEventListener(
+      "focus",
+      () => {
+        document.documentElement.setAttribute(
+          "data-expanded-at-focus",
+          el.getAttribute("aria-expanded") ?? "missing",
+        );
+      },
+      { once: true },
+    );
+  });
+}
+
+async function expectExpandedStateAtFocus(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        document.documentElement.getAttribute("data-expanded-at-focus"),
+      ),
+    )
+    .toBe("false");
+}
+
+async function expectCollapsedBeforeFocusReturns(page: Page, button: Locator) {
+  await armExpandedAtFocus(button);
+  await page.keyboard.press("Escape");
+  await expect(button).toBeFocused();
+  await expectExpandedStateAtFocus(page);
+}
+
 for (const bp of [
   { w: 1920, items: ["Lessons", "Library", "Labs", "Reading trees", "Guides", "Dark mode", "Presenter mode"], name: "wide" },
   { w: 1280, items: ["Lessons", "Library", "Labs", "Reading trees", "Guides", "Dark mode", "Presenter mode"], name: "wide" },
@@ -217,6 +254,27 @@ test("narrow's More menu keeps all ten secondary items", async ({
   ]);
 });
 
+for (const menuCase of [
+  { name: "More", w: 1024, h: 768 },
+  { name: "Guides", w: 1920, h: 1080 },
+  { name: "Lessons", w: 1920, h: 1080 },
+] as const) {
+  test(`${menuCase.name} (${menuCase.w}×${menuCase.h}): aria-expanded is false when Escape returns focus`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: menuCase.w, height: menuCase.h });
+    await page.goto("/?lesson=nj-basics");
+    await waitForApp(page);
+
+    const trigger = page.getByRole("button", { name: menuCase.name, exact: true });
+    await trigger.click();
+    const menu = page.getByRole("menu", { name: menuCase.name });
+    await expect(menu).toBeVisible();
+    await expectCollapsedBeforeFocusReturns(page, trigger);
+    await expect(menu).toHaveCount(0);
+  });
+}
+
 /* ---- compact (<768 px): the Menu button and the phone sheet ---- */
 
 test("compact: the header is wordmark, title and Menu; the sheet carries the rest and the Mode row", async ({
@@ -279,10 +337,13 @@ test("compact: the header is wordmark, title and Menu; the sheet carries the res
     expect(inside, "Tab stays inside the phone sheet").toBe(true);
   }
 
-  // Escape closes and restores focus to the Menu button.
+  // Escape closes and restores focus to the Menu button — already
+  // aria-expanded="false" when the focus event reaches it (SC 4.1.2).
+  await armExpandedAtFocus(menu);
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   await expect(menu).toBeFocused();
+  await expectExpandedStateAtFocus(page);
 });
 
 test("compact: the Lessons tile swaps to the in-sheet list; Back returns; a pick closes the sheet", async ({

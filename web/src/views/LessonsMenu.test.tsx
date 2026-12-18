@@ -5,7 +5,7 @@
 // Task 12 round 3 (§6.7, owner decision B): with `onTakeTour` set — the
 // ≥ 1280 case — a "Take the tour" action row is the menu's last item.
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LESSONS } from "../lessons/catalog";
@@ -92,13 +92,31 @@ describe("LessonsMenu", () => {
     expect(onPick).toHaveBeenCalledWith("cytochrome-c");
   });
 
-  it("Escape closes the menu and returns focus to the button", () => {
+  it("Escape closes the menu and returns focus to the button", async () => {
     render(<LessonsMenu currentId={null} onPick={() => {}} />);
     fireEvent.keyDown(menuButton(), { key: " " });
     expect(screen.getByRole("menu")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(document.activeElement).toBe(menuButton());
+    await waitFor(() => expect(document.activeElement).toBe(menuButton()));
+  });
+
+  it("commits aria-expanded=false before Escape returns focus", async () => {
+    render(<LessonsMenu currentId={null} onPick={() => {}} />);
+    const button = menuButton();
+    fireEvent.keyDown(button, { key: " " });
+    const menu = screen.getByRole("menu");
+    let expandedAtFocus: string | null = null;
+    button.addEventListener(
+      "focus",
+      () => {
+        expandedAtFocus = button.getAttribute("aria-expanded");
+      },
+      { once: true },
+    );
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(expandedAtFocus).toBe("false");
   });
 
   it("Home/End jump to the first and last items", () => {

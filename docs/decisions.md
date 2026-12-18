@@ -10967,3 +10967,30 @@ were regenerated in the pinned image — no other baseline changed.
   `web/src/views/assignment/assignment.css` (the audit-named assignment
   repairs, their independent pins and the non-interactive heading ring
   suppression). `docs/decisions.md` itself is the required deviation record.
+
+## v1.5 Task 13 follow-up A — menu buttons announce collapsed after Escape
+
+- **Owner decision 2026-12-17, SC 4.1.2:** fix the focus-return timing race
+  the owner's real-NVDA run reported for the More, Guides and Lessons menus
+  and the phone Menu sheet, without changing the screen-reader script, the
+  audit log, the ACR or the NVDA harness.
+- **Focus timing:** the menu components no longer focus their trigger in the
+  Escape event turn. They record that focus must return, render the closed
+  state (`aria-expanded="false"`), and only then focus the trigger; the
+  Escape/X path waits one more frame because Firefox/NVDA can otherwise read
+  the focus event before processing the attribute change. Menu action picks
+  keep their existing synchronous post-commit focus return, and Tab still
+  closes without returning focus. For the phone sheet, `Sheet` gains an
+  opt-out from its generic opener restore only so the header can restore the
+  Menu button with that same committed-and-deferred timing; the sheet's
+  focus target and Back-returns-to-tile behaviour are unchanged.
+- **Files outside the literal Files block:** the audit-named component fixes
+  are `web/src/views/MoreMenu.tsx`, `web/src/views/LessonsMenu.tsx`,
+  `web/src/views/Header.tsx`, `web/src/views/nav/PhoneMenuSheet.tsx` and
+  `web/src/views/Sheet.tsx` (the last is the opt-out needed for the phone
+  sheet's header-owned timing). `web/src/views/focusAfterClosed.ts` is the
+  shared committed-close focus helper used by the three menu surfaces. The
+  required pins are `web/src/views/MoreMenu.test.tsx`,
+  `web/src/views/LessonsMenu.test.tsx`, `web/src/views/Header.test.tsx` and
+  `web/e2e/header-nav.spec.ts`. `docs/decisions.md` itself is the required
+  deviation record.

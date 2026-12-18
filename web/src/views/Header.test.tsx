@@ -7,7 +7,7 @@
 // every assertion that used to target the old chips has an equivalent
 // here (see docs/decisions.md "v1.5 Task 2").
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Dispatch } from "react";
@@ -201,7 +201,7 @@ describe("Header — compact phone sheet (§16.3, M2)", () => {
     ).toBeNull();
   });
 
-  it("the Menu button opens the sheet dialog; Esc closes it", () => {
+  it("the Menu button opens the sheet dialog; Esc closes it", async () => {
     setup("compact");
     const menu = screen.getByRole("button", { name: "Menu" });
     // jsdom's click doesn't move focus — a real tap focuses first.
@@ -214,7 +214,26 @@ describe("Header — compact phone sheet (§16.3, M2)", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(menu.getAttribute("aria-expanded")).toBe("false");
     // The Sheet's contract: focus returns to the opener.
-    expect(document.activeElement).toBe(menu);
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+  });
+
+  it("commits aria-expanded=false before Escape returns focus to the Menu button", async () => {
+    setup("compact");
+    const menu = screen.getByRole("button", { name: "Menu" });
+    menu.focus();
+    fireEvent.click(menu);
+    const dialog = screen.getByRole("dialog", { name: "Menu" });
+    let expandedAtFocus: string | null = null;
+    menu.addEventListener(
+      "focus",
+      () => {
+        expandedAtFocus = menu.getAttribute("aria-expanded");
+      },
+      { once: true },
+    );
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(menu));
+    expect(expandedAtFocus).toBe("false");
   });
 
   it("the sheet's Lessons tile opens the in-sheet lesson list; Back returns", () => {

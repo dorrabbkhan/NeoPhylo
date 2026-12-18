@@ -32,6 +32,7 @@ import type { KeyboardEvent } from "react";
 
 import { LESSONS } from "../lessons/catalog";
 
+import { focusAfterClosed } from "./focusAfterClosed";
 import { NavItem } from "./nav/NavItem";
 
 export interface LessonsMenuProps {
@@ -85,10 +86,32 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
       ),
     );
 
-  const closeMenu = (backToButton: boolean) => {
+  const restoreFocus = useRef<"committed" | "deferred" | null>(null);
+
+  const closeMenu = (backToButton: boolean, deferFocus = false) => {
+    restoreFocus.current = backToButton
+      ? deferFocus
+        ? "deferred"
+        : "committed"
+      : null;
     setOpen(false);
-    if (backToButton) buttonRef.current?.focus();
   };
+
+  useLayoutEffect(() => {
+    if (open || restoreFocus.current === null) return;
+    const timing = restoreFocus.current;
+    restoreFocus.current = null;
+    const button = buttonRef.current;
+    if (button === null) return;
+    if (timing === "deferred") {
+      focusAfterClosed(
+        button,
+        () => button.getAttribute("aria-expanded") === "false",
+      );
+    } else {
+      button.focus();
+    }
+  }, [open]);
 
   // Measure the open list's top edge into --lessons-menu-top so CSS
   // can cap its height inside the viewport (the header height isn't
@@ -173,7 +196,7 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
         break;
       case "Escape":
         e.preventDefault();
-        closeMenu(true);
+        closeMenu(true, true);
         break;
       case "Tab":
         setOpen(false);

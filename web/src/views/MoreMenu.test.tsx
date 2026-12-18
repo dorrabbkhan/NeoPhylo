@@ -5,10 +5,10 @@
 // like the Lessons menu: Enter/Space/ArrowDown opens, arrows rove the
 // items, Esc closes and returns focus to the button.
 
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MoreMenu } from "./MoreMenu";
+import { GuidesMenu, MoreMenu } from "./MoreMenu";
 
 afterEach(cleanup);
 
@@ -47,7 +47,7 @@ describe("MoreMenu", () => {
     ]);
   });
 
-  it("Enter opens on the first item, arrows rove, Esc restores focus", () => {
+  it("Enter opens on the first item, arrows rove, Esc restores focus", async () => {
     const { button, getByRole } = setup();
     fireEvent.keyDown(button, { key: "Enter" });
     const menu = getByRole("menu", { name: "More" });
@@ -64,8 +64,25 @@ describe("MoreMenu", () => {
     expect(document.activeElement).toBe(items[items.length - 1]);
 
     fireEvent.keyDown(menu, { key: "Escape" });
-    expect(document.activeElement).toBe(button);
+    await waitFor(() => expect(document.activeElement).toBe(button));
     expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("commits aria-expanded=false before Escape returns focus", async () => {
+    const { button, getByRole } = setup();
+    fireEvent.keyDown(button, { key: "Enter" });
+    const menu = getByRole("menu", { name: "More" });
+    let expandedAtFocus: string | null = null;
+    button.addEventListener(
+      "focus",
+      () => {
+        expandedAtFocus = button.getAttribute("aria-expanded");
+      },
+      { once: true },
+    );
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(expandedAtFocus).toBe("false");
   });
 
   it("Space also opens the menu", () => {
@@ -90,6 +107,28 @@ describe("MoreMenu", () => {
     expect(onOpenMegaHelp).toHaveBeenCalledTimes(1);
     expect(queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe("GuidesMenu — Escape focus race (SC 4.1.2)", () => {
+  it("commits aria-expanded=false before Escape returns focus", async () => {
+    const utils = render(
+      <GuidesMenu onOpenPhylipHelp={vi.fn()} onOpenMegaHelp={vi.fn()} />,
+    );
+    const button = utils.getByRole("button", { name: "Guides" });
+    fireEvent.keyDown(button, { key: "Enter" });
+    const menu = utils.getByRole("menu", { name: "Guides" });
+    let expandedAtFocus: string | null = null;
+    button.addEventListener(
+      "focus",
+      () => {
+        expandedAtFocus = button.getAttribute("aria-expanded");
+      },
+      { once: true },
+    );
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(document.activeElement).toBe(button));
+    expect(expandedAtFocus).toBe("false");
   });
 });
 

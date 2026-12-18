@@ -14,11 +14,12 @@
 // v1.4c Task 12 (spec §7.1): the More menu's "Library" item goes
 // through the caller's action so the unsaved-work question can run.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { REPO_URL } from "../config";
 
+import { focusAfterClosed } from "./focusAfterClosed";
 import { NavItem } from "./nav/NavItem";
 import type { IconName } from "./nav/Icon";
 
@@ -52,10 +53,32 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
     setOpen(true);
   };
 
-  const closeMenu = (backToButton: boolean) => {
+  const restoreFocus = useRef<"committed" | "deferred" | null>(null);
+
+  const closeMenu = (backToButton: boolean, deferFocus = false) => {
+    restoreFocus.current = backToButton
+      ? deferFocus
+        ? "deferred"
+        : "committed"
+      : null;
     setOpen(false);
-    if (backToButton) buttonRef.current?.focus();
   };
+
+  useLayoutEffect(() => {
+    if (open || restoreFocus.current === null) return;
+    const timing = restoreFocus.current;
+    restoreFocus.current = null;
+    const button = buttonRef.current;
+    if (button === null) return;
+    if (timing === "deferred") {
+      focusAfterClosed(
+        button,
+        () => button.getAttribute("aria-expanded") === "false",
+      );
+    } else {
+      button.focus();
+    }
+  }, [open]);
 
   // Move DOM focus to the active item once the menu is open.
   useEffect(() => {
@@ -113,7 +136,7 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
         break;
       case "Escape":
         e.preventDefault();
-        closeMenu(true);
+        closeMenu(true, true);
         break;
       case "Tab":
         setOpen(false);

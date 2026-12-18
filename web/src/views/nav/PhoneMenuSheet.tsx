@@ -29,7 +29,7 @@ import type { IconName } from "./Icon";
 
 export interface PhoneMenuSheetProps {
   open: boolean;
-  onClose: () => void;
+  onClose: (deferFocusRestore?: boolean) => void;
   /** The loaded built-in lesson's id, or null on a custom exercise. */
   currentLessonId: string | null;
   onPickLesson: (id: string) => void;
@@ -182,15 +182,17 @@ function Body({
   }, [view]);
 
   const activate = (action: () => void) => () => {
-    onClose();
+    onClose(false);
     action();
   };
+  const closeWithDeferredFocus = () => onClose(true);
 
   return (
     <Sheet
       className="phone-sheet"
       labelledBy="phone-menu-title"
-      onClose={onClose}
+      onClose={closeWithDeferredFocus}
+      restoreFocus={false}
     >
       <header className="phone-sheet-head">
         {view === "tiles" ? (
@@ -213,7 +215,7 @@ function Body({
           type="button"
           className="phone-sheet-close"
           aria-label="Close menu"
-          onClick={onClose}
+          onClick={closeWithDeferredFocus}
         >
           <Icon name="close" className="phone-sheet-icon" />
         </button>
