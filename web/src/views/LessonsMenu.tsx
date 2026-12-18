@@ -57,6 +57,7 @@ export interface LessonsMenuProps {
 
 export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, onTakeTour }: LessonsMenuProps) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -74,6 +75,7 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
   const tourIndex = readingIndex + (onOpenReading !== undefined ? 1 : 0);
 
   const openAt = (index: number) => {
+    setClosing(false);
     setActive(index);
     setOpen(true);
   };
@@ -86,32 +88,35 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
       ),
     );
 
-  const restoreFocus = useRef<"committed" | "deferred" | null>(null);
+  const restoreFocus = useRef(false);
 
   const closeMenu = (backToButton: boolean, deferFocus = false) => {
-    restoreFocus.current = backToButton
-      ? deferFocus
-        ? "deferred"
-        : "committed"
-      : null;
+    if (deferFocus) {
+      setClosing(true);
+      return;
+    }
+    restoreFocus.current = backToButton;
+    setClosing(false);
     setOpen(false);
   };
 
   useLayoutEffect(() => {
-    if (open || restoreFocus.current === null) return;
-    const timing = restoreFocus.current;
-    restoreFocus.current = null;
     const button = buttonRef.current;
-    if (button === null) return;
-    if (timing === "deferred") {
-      focusAfterClosed(
+    if (closing) {
+      if (button === null) return;
+      return focusAfterClosed(
         button,
         () => button.getAttribute("aria-expanded") === "false",
+        () => {
+          setOpen(false);
+          setClosing(false);
+        },
       );
-    } else {
-      button.focus();
     }
-  }, [open]);
+    if (open || !restoreFocus.current || button === null) return;
+    restoreFocus.current = false;
+    button.focus();
+  }, [open, closing]);
 
   // Measure the open list's top edge into --lessons-menu-top so CSS
   // can cap its height inside the viewport (the header height isn't
@@ -149,7 +154,11 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(e.target as Node)) {
+        restoreFocus.current = false;
+        setClosing(false);
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -199,7 +208,7 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
         closeMenu(true, true);
         break;
       case "Tab":
-        setOpen(false);
+        closeMenu(false);
         break;
       default:
         break;
@@ -217,7 +226,7 @@ export function LessonsMenu({ currentId, onPick, onOpenLibrary, onOpenReading, o
         current={currentId !== null}
         elementRef={buttonRef}
         hasPopup="menu"
-        expanded={open}
+        expanded={open && !closing}
         onClick={() => (open ? closeMenu(false) : openMenu())}
         onKeyDown={onButtonKeyDown}
       />

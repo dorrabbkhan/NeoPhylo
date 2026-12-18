@@ -14,6 +14,7 @@ import type { Dispatch } from "react";
 
 import type { Breakpoint } from "../design/breakpoints";
 import type { Action } from "../state/session";
+import { watchCloseRace } from "../test/menuCloseRace";
 
 import { Header } from "./Header";
 
@@ -211,29 +212,33 @@ describe("Header — compact phone sheet (§16.3, M2)", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(menu.getAttribute("aria-expanded")).toBe("true");
     fireEvent.keyDown(dialog, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(menu.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // The Sheet's contract: focus returns to the opener.
     await waitFor(() => expect(document.activeElement).toBe(menu));
   });
 
-  it("commits aria-expanded=false before Escape returns focus to the Menu button", async () => {
+  it("keeps the sheet mounted while aria-expanded=false settles before Escape returns focus", async () => {
     setup("compact");
     const menu = screen.getByRole("button", { name: "Menu" });
     menu.focus();
     fireEvent.click(menu);
     const dialog = screen.getByRole("dialog", { name: "Menu" });
-    let expandedAtFocus: string | null = null;
-    menu.addEventListener(
-      "focus",
-      () => {
-        expandedAtFocus = menu.getAttribute("aria-expanded");
-      },
-      { once: true },
-    );
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toBe(menu));
-    expect(expandedAtFocus).toBe("false");
+    const watch = watchCloseRace(menu, dialog);
+    try {
+      fireEvent.keyDown(dialog, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(menu));
+      expect(watch.data.expandedAtFocus).toBe("false");
+      expect(watch.data.overlayPresentWhenCollapsed).toBe(true);
+      expect(watch.data.overlayPresentAtFocus).toBe(true);
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(
+        watch.data.sawBody,
+        `focus sequence: ${watch.data.focusSequence.join(" → ")}`,
+      ).toBe(false);
+    } finally {
+      watch.stop();
+    }
   });
 
   it("the sheet's Lessons tile opens the in-sheet lesson list; Back returns", () => {

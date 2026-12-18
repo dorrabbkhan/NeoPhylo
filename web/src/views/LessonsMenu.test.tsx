@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LESSONS } from "../lessons/catalog";
+import { watchCloseRace } from "../test/menuCloseRace";
 import { LessonsMenu } from "./LessonsMenu";
 
 afterEach(cleanup);
@@ -97,26 +98,30 @@ describe("LessonsMenu", () => {
     fireEvent.keyDown(menuButton(), { key: " " });
     expect(screen.getByRole("menu")).toBeTruthy();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
-    expect(screen.queryByRole("menu")).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(menuButton()));
   });
 
-  it("commits aria-expanded=false before Escape returns focus", async () => {
+  it("keeps the menu mounted while aria-expanded=false settles before Escape returns focus", async () => {
     render(<LessonsMenu currentId={null} onPick={() => {}} />);
     const button = menuButton();
     fireEvent.keyDown(button, { key: " " });
     const menu = screen.getByRole("menu");
-    let expandedAtFocus: string | null = null;
-    button.addEventListener(
-      "focus",
-      () => {
-        expandedAtFocus = button.getAttribute("aria-expanded");
-      },
-      { once: true },
-    );
-    fireEvent.keyDown(menu, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toBe(button));
-    expect(expandedAtFocus).toBe("false");
+    const watch = watchCloseRace(button, menu);
+    try {
+      fireEvent.keyDown(menu, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(button));
+      expect(watch.data.expandedAtFocus).toBe("false");
+      expect(watch.data.overlayPresentWhenCollapsed).toBe(true);
+      expect(watch.data.overlayPresentAtFocus).toBe(true);
+      expect(screen.queryByRole("menu")).toBeNull();
+      expect(
+        watch.data.sawBody,
+        `focus sequence: ${watch.data.focusSequence.join(" → ")}`,
+      ).toBe(false);
+    } finally {
+      watch.stop();
+    }
   });
 
   it("Home/End jump to the first and last items", () => {

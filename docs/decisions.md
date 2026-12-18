@@ -10974,23 +10974,41 @@ were regenerated in the pinned image — no other baseline changed.
   the owner's real-NVDA run reported for the More, Guides and Lessons menus
   and the phone Menu sheet, without changing the screen-reader script, the
   audit log, the ACR or the NVDA harness.
-- **Focus timing:** the menu components no longer focus their trigger in the
-  Escape event turn. They record that focus must return, render the closed
-  state (`aria-expanded="false"`), and only then focus the trigger; the
-  Escape/X path waits one more frame because Firefox/NVDA can otherwise read
-  the focus event before processing the attribute change. Menu action picks
-  keep their existing synchronous post-commit focus return, and Tab still
-  closes without returning focus. For the phone sheet, `Sheet` gains an
-  opt-out from its generic opener restore only so the header can restore the
-  Menu button with that same committed-and-deferred timing; the sheet's
-  focus target and Back-returns-to-tile behaviour are unchanged.
+- **Real-NVDA timing probe (NVDA 2026.3.2 + Firefox, each variant 2/2):**
+  one `requestAnimationFrame` was not enough — Firefox's accessibility tree
+  still exposed the trigger as expanded when focus moved after one frame.
+
+  | Escape handler | NVDA announcement |
+  |---|---|
+  | focus first, attribute later (old main) | `button, expanded` |
+  | attribute false, then focus in the same tick | `button, expanded` |
+  | hide the menu + attribute false, focus after 1 rAF (first #204 revision) | `button, expanded` |
+  | hide the menu + attribute false, focus after 2 rAF / 50 / 150 / 300 ms | right state, but a stray `document` announcement because focus had fallen to `<body>` |
+  | attribute false while the menu stays rendered and keeps focus; after 2 rAF focus the trigger, then hide the menu | `Menu, button, collapsed, sub Menu` (clean) |
+  | the same with a 50 ms timeout | `collapsed` (clean) |
+  | the same with only 1 rAF | `button, expanded` |
+
+- **Focus timing:** Escape now enters a short closing state in which the
+  trigger already renders `aria-expanded="false"` while the menu or sheet
+  stays mounted and keeps focus. After two animation frames — the named
+  wait in `focusAfterClosed`, citing the probe above — the helper focuses
+  the trigger and only then unmounts the menu or sheet. Menu action picks
+  keep their existing synchronous post-commit focus return; Tab and clicks
+  outside still close without returning focus. For the phone sheet, `Sheet`
+  keeps its opener-restore opt-out and additionally releases only the Tab
+  trap during those two closing frames, so the closing handoff cannot pull
+  focus back into the sheet; the sheet's focus target and
+  Back-returns-to-tile behaviour are unchanged.
 - **Files outside the literal Files block:** the audit-named component fixes
   are `web/src/views/MoreMenu.tsx`, `web/src/views/LessonsMenu.tsx`,
   `web/src/views/Header.tsx`, `web/src/views/nav/PhoneMenuSheet.tsx` and
-  `web/src/views/Sheet.tsx` (the last is the opt-out needed for the phone
-  sheet's header-owned timing). `web/src/views/focusAfterClosed.ts` is the
-  shared committed-close focus helper used by the three menu surfaces. The
-  required pins are `web/src/views/MoreMenu.test.tsx`,
+  `web/src/views/Sheet.tsx` (the last carries the phone sheet's opener
+  opt-out and closing-trap release). `web/src/views/focusAfterClosed.ts` is
+  the shared committed-close focus helper used by the three menu surfaces.
+  The required pins are `web/src/views/MoreMenu.test.tsx`,
   `web/src/views/LessonsMenu.test.tsx`, `web/src/views/Header.test.tsx` and
-  `web/e2e/header-nav.spec.ts`. `docs/decisions.md` itself is the required
-  deviation record.
+  `web/e2e/header-nav.spec.ts`; their shared unit watcher is
+  `web/src/test/menuCloseRace.ts`, with the trap-release pins in
+  `web/src/views/Sheet.test.tsx` and
+  `web/src/views/nav/PhoneMenuSheet.test.tsx`. `docs/decisions.md` itself is
+  the required deviation record.

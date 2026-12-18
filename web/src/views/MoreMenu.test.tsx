@@ -8,6 +8,8 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { watchCloseRace } from "../test/menuCloseRace";
+
 import { GuidesMenu, MoreMenu } from "./MoreMenu";
 
 afterEach(cleanup);
@@ -68,21 +70,25 @@ describe("MoreMenu", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("commits aria-expanded=false before Escape returns focus", async () => {
-    const { button, getByRole } = setup();
+  it("keeps the menu mounted while aria-expanded=false settles before Escape returns focus", async () => {
+    const { button, getByRole, queryByRole } = setup();
     fireEvent.keyDown(button, { key: "Enter" });
     const menu = getByRole("menu", { name: "More" });
-    let expandedAtFocus: string | null = null;
-    button.addEventListener(
-      "focus",
-      () => {
-        expandedAtFocus = button.getAttribute("aria-expanded");
-      },
-      { once: true },
-    );
-    fireEvent.keyDown(menu, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toBe(button));
-    expect(expandedAtFocus).toBe("false");
+    const watch = watchCloseRace(button, menu);
+    try {
+      fireEvent.keyDown(menu, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(button));
+      expect(watch.data.expandedAtFocus).toBe("false");
+      expect(watch.data.overlayPresentWhenCollapsed).toBe(true);
+      expect(watch.data.overlayPresentAtFocus).toBe(true);
+      expect(queryByRole("menu", { name: "More" })).toBeNull();
+      expect(
+        watch.data.sawBody,
+        `focus sequence: ${watch.data.focusSequence.join(" → ")}`,
+      ).toBe(false);
+    } finally {
+      watch.stop();
+    }
   });
 
   it("Space also opens the menu", () => {
@@ -111,24 +117,28 @@ describe("MoreMenu", () => {
 });
 
 describe("GuidesMenu — Escape focus race (SC 4.1.2)", () => {
-  it("commits aria-expanded=false before Escape returns focus", async () => {
+  it("keeps the menu mounted while aria-expanded=false settles before Escape returns focus", async () => {
     const utils = render(
       <GuidesMenu onOpenPhylipHelp={vi.fn()} onOpenMegaHelp={vi.fn()} />,
     );
     const button = utils.getByRole("button", { name: "Guides" });
     fireEvent.keyDown(button, { key: "Enter" });
     const menu = utils.getByRole("menu", { name: "Guides" });
-    let expandedAtFocus: string | null = null;
-    button.addEventListener(
-      "focus",
-      () => {
-        expandedAtFocus = button.getAttribute("aria-expanded");
-      },
-      { once: true },
-    );
-    fireEvent.keyDown(menu, { key: "Escape" });
-    await waitFor(() => expect(document.activeElement).toBe(button));
-    expect(expandedAtFocus).toBe("false");
+    const watch = watchCloseRace(button, menu);
+    try {
+      fireEvent.keyDown(menu, { key: "Escape" });
+      await waitFor(() => expect(document.activeElement).toBe(button));
+      expect(watch.data.expandedAtFocus).toBe("false");
+      expect(watch.data.overlayPresentWhenCollapsed).toBe(true);
+      expect(watch.data.overlayPresentAtFocus).toBe(true);
+      expect(utils.queryByRole("menu", { name: "Guides" })).toBeNull();
+      expect(
+        watch.data.sawBody,
+        `focus sequence: ${watch.data.focusSequence.join(" → ")}`,
+      ).toBe(false);
+    } finally {
+      watch.stop();
+    }
   });
 });
 

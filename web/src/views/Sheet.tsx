@@ -32,6 +32,9 @@ export interface SheetProps {
   /** Panel-specific keys, before the focus trap. */
   onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
   restoreFocus?: boolean;
+  /** False only for the phone menu's two-frame closing handoff, when
+   * focus is allowed to leave before the sheet unmounts. */
+  trapFocus?: boolean;
   children: ReactNode;
 }
 
@@ -49,6 +52,7 @@ export function Sheet({
   closeOnBackdrop = false,
   onKeyDown,
   restoreFocus = true,
+  trapFocus = true,
   children,
 }: SheetProps) {
   const panelRef = useRef<HTMLElement>(null);
@@ -86,7 +90,7 @@ export function Sheet({
       return;
     }
     onKeyDown?.(e);
-    if (e.defaultPrevented || e.key !== "Tab") return;
+    if (e.defaultPrevented || e.key !== "Tab" || !trapFocus) return;
     const panel = panelRef.current;
     if (panel === null) return;
     const els = Array.from(

@@ -99,24 +99,37 @@ export function Header({
   const compact = breakpoint === "compact";
   const belowWide = !wide;
   const [phoneMenu, setPhoneMenu] = useState(false);
+  const [phoneMenuClosing, setPhoneMenuClosing] = useState(false);
   const phoneMenuButtonRef = useRef<HTMLElement>(null);
   const phoneMenuWasOpen = useRef(false);
   const phoneMenuFocusDeferred = useRef(true);
 
   useLayoutEffect(() => {
     const button = phoneMenuButtonRef.current;
-    if (!phoneMenu && phoneMenuWasOpen.current && button !== null) {
-      if (phoneMenuFocusDeferred.current) {
-        focusAfterClosed(
-          button,
-          () => button.getAttribute("aria-expanded") === "false",
-        );
-      } else {
-        button.focus();
-      }
+    if (
+      !phoneMenu &&
+      phoneMenuWasOpen.current &&
+      button !== null &&
+      !phoneMenuFocusDeferred.current
+    ) {
+      button.focus();
     }
     phoneMenuWasOpen.current = phoneMenu;
   }, [phoneMenu]);
+
+  useLayoutEffect(() => {
+    if (!phoneMenuClosing) return;
+    const button = phoneMenuButtonRef.current;
+    if (button === null) return;
+    return focusAfterClosed(
+      button,
+      () => button.getAttribute("aria-expanded") === "false",
+      () => {
+        setPhoneMenu(false);
+        setPhoneMenuClosing(false);
+      },
+    );
+  }, [phoneMenuClosing]);
 
   return (
     <header className="app-header">
@@ -156,16 +169,25 @@ export function Header({
               label="Menu"
               className="nav-menu-button"
               hasPopup="dialog"
-              expanded={phoneMenu}
+              expanded={phoneMenu && !phoneMenuClosing}
               elementRef={phoneMenuButtonRef}
-              onActivate={() => setPhoneMenu((v) => !v)}
+              onActivate={() => {
+                setPhoneMenuClosing(false);
+                setPhoneMenu((v) => !v);
+              }}
             />
           </div>
           <PhoneMenuSheet
             open={phoneMenu}
+            closing={phoneMenuClosing}
             onClose={(deferFocusRestore = true) => {
               phoneMenuFocusDeferred.current = deferFocusRestore;
-              setPhoneMenu(false);
+              if (deferFocusRestore) {
+                setPhoneMenuClosing(true);
+              } else {
+                setPhoneMenuClosing(false);
+                setPhoneMenu(false);
+              }
             }}
             currentLessonId={currentLessonId}
             onPickLesson={onPickLesson}

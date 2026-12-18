@@ -29,6 +29,9 @@ import type { IconName } from "./Icon";
 
 export interface PhoneMenuSheetProps {
   open: boolean;
+  /** True only for the trigger's two-frame collapsed-state handoff:
+   * the sheet stays rendered but no longer traps Tab. */
+  closing?: boolean;
   onClose: (deferFocusRestore?: boolean) => void;
   /** The loaded built-in lesson's id, or null on a custom exercise. */
   currentLessonId: string | null;
@@ -135,6 +138,7 @@ export function PhoneMenuSheet(props: PhoneMenuSheetProps) {
 /** The sheet's content — mounts only while open, so its Lessons/
  * Guides sub-view always begins on the tile grid. */
 function Body({
+  closing = false,
   onClose,
   currentLessonId,
   onPickLesson,
@@ -193,6 +197,7 @@ function Body({
       labelledBy="phone-menu-title"
       onClose={closeWithDeferredFocus}
       restoreFocus={false}
+      trapFocus={!closing}
     >
       <header className="phone-sheet-head">
         {view === "tiles" ? (

@@ -43,42 +43,47 @@ interface MenuButtonProps {
 
 function MenuButton({ label, icon, className, items }: MenuButtonProps) {
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
 
   const openAt = (index: number) => {
+    setClosing(false);
     setActive(index);
     setOpen(true);
   };
 
-  const restoreFocus = useRef<"committed" | "deferred" | null>(null);
+  const restoreFocus = useRef(false);
 
   const closeMenu = (backToButton: boolean, deferFocus = false) => {
-    restoreFocus.current = backToButton
-      ? deferFocus
-        ? "deferred"
-        : "committed"
-      : null;
+    if (deferFocus) {
+      setClosing(true);
+      return;
+    }
+    restoreFocus.current = backToButton;
+    setClosing(false);
     setOpen(false);
   };
 
   useLayoutEffect(() => {
-    if (open || restoreFocus.current === null) return;
-    const timing = restoreFocus.current;
-    restoreFocus.current = null;
     const button = buttonRef.current;
-    if (button === null) return;
-    if (timing === "deferred") {
-      focusAfterClosed(
+    if (closing) {
+      if (button === null) return;
+      return focusAfterClosed(
         button,
         () => button.getAttribute("aria-expanded") === "false",
+        () => {
+          setOpen(false);
+          setClosing(false);
+        },
       );
-    } else {
-      button.focus();
     }
-  }, [open]);
+    if (open || !restoreFocus.current || button === null) return;
+    restoreFocus.current = false;
+    button.focus();
+  }, [open, closing]);
 
   // Move DOM focus to the active item once the menu is open.
   useEffect(() => {
@@ -89,7 +94,11 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (!rootRef.current?.contains(e.target as Node)) {
+        restoreFocus.current = false;
+        setClosing(false);
+        setOpen(false);
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -139,7 +148,7 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
         closeMenu(true, true);
         break;
       case "Tab":
-        setOpen(false);
+        closeMenu(false);
         break;
       default:
         break;
@@ -161,7 +170,7 @@ function MenuButton({ label, icon, className, items }: MenuButtonProps) {
         label={label}
         elementRef={buttonRef}
         hasPopup="menu"
-        expanded={open}
+        expanded={open && !closing}
         onClick={() => (open ? closeMenu(false) : openAt(0))}
         onKeyDown={onButtonKeyDown}
       />
